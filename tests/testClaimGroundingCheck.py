@@ -51,6 +51,11 @@ class ClaimGroundingCheckTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Date of birth", result.stderr)
 
+    def testCommaNumberInSourcePasses(self):
+        (self.root / "source.md").write_text("Guided 1,000 teams.\n")
+        result = self.check("Guided 1,000 teams.\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def testDocxDraftIsRead(self):
         draft = self.root / "draft.docx"
         doc = Document()

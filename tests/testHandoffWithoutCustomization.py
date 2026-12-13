@@ -98,6 +98,13 @@ class HandoffTests(unittest.TestCase):
         self.assertIn("| None |", lastRow)
         self.assertIn("| Unverified |", lastRow)
 
+    def testTrackerWithoutDataRowsRefusesAndLeavesNoJdBehind(self):
+        headerOnly = TRACKER.splitlines()[:3]
+        (self.root / trackerRel).write_text("\n".join(headerOnly) + "\n")
+        result = self.runHandoff()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.root / "userProfile/jobDescriptions/globexPmoDirector.md").exists())
+
     def testReusableAnswersReturnedWhenPresent(self):
         reusable = self.root / "userProfile/answers/reusable.md"
         reusable.parent.mkdir(parents=True, exist_ok=True)

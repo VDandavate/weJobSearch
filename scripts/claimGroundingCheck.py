@@ -51,7 +51,9 @@ def normalizedNumber(token):
 
 
 def sourceTokens(text):
-    return set(WORD.findall(text.lower()))
+    words = set(WORD.findall(text.lower()))
+    words.update(normalizedNumber(token) for token in NUMBER.findall(text))
+    return words
 
 
 def sentenceSegments(text):

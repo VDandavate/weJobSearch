@@ -63,14 +63,19 @@ def main():
 
         jdRel = f"{JD_DIR}/{slug(payload['employer'], payload['title'])}.md"
         jdPath = Path(jdRel)
-        jdPath.parent.mkdir(parents=True, exist_ok=True)
-        jdPath.write_text(jdText)
 
         requisition = payload.get("requisition") or "Unverified"
         rowLine = (f"| {payload['employer']} | [{payload['title']}]"
                    f"({payload['roleUrl']}) | {requisition} "
                    f"| Lead | {payload['captureDate']} | None | Unverified |")
+        trackerOriginal = Path(TRACKER_REL).read_text()
         appendTrackerRow(TRACKER_REL, rowLine)
+        try:
+            jdPath.parent.mkdir(parents=True, exist_ok=True)
+            jdPath.write_text(jdText)
+        except OSError:
+            Path(TRACKER_REL).write_text(trackerOriginal)
+            raise
         git("add", "--", jdRel, TRACKER_REL)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"Handoff refused: {error}", file=sys.stderr)
