@@ -1,0 +1,25 @@
+# weJobSearch (clean slate)
+
+Read `privateDocs/GOALS.md` and `privateDocs/FEATURES.md` before any work.
+If either is missing, stop and ask — do not improvise rules.
+
+- **Goal alignment:** every change traces to a numbered goal (G1–G5) and
+  says so in its commit message (`goals: G<n>`); update traceability in the
+  same commit. No goal, no build. Simplicity/accessibility is the top
+  priority and wins ties (see GOALS.md).
+- **Reference, not foundation:** the Resume workspace
+  (`/Users/vdandavate/tools/backups/Resume`) is the reference
+  implementation. Legacy weJobSearch documents in
+  `/Users/vdandavate/tools/backups/weJobSearchFutureDocs/` are historical
+  record only — new work must not depend on them in any way (no code, no
+  runtime, no requirement traced to them as authority).
+- **Naming:** follow the global agent naming rules
+  (`~/.config/opencode/AGENTS.md`, Naming section) — not duplicated here.
+  This repo has no naming checker yet; the grill decides if/when one is
+  added. Never claim naming compliance without running the repo's checker
+  when one exists.
+- **No code before spec:** write no production code until a
+  grill-ideas-to-specs spec is owner-approved. Ask, don't assume; ask
+  clarifications one at a time, with context and a recommendation.
+- **Gates:** none defined yet. Do not invent gate commands; the approved
+  spec names them.
