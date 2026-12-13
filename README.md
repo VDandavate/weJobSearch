@@ -5,10 +5,13 @@
 > Mind the dust, watch for wet paint, and please ignore the man behind the
 > curtain frantically sweeping up the previous incarnation of this repo.
 
-A clean-slate job search workspace for one manager's resume: versioned
+A clean-slate job search workspace for any resume, any role, and any
+job seeker — managers, makers, menders, analysts, designers, wizards
+(job title pending), and professional calendar-survivors alike: versioned
 baselines, per-application branches, a tracker that tells the truth, and
 search that is a little smarter than scrolling job boards at midnight —
-without the midnight part.
+without the midnight part. All are welcome here; nobody's resume is too
+big, too small, or too weirdly titled for this fence-sitting little repo.
 
 This repository is the **code-only home**. Your personal data (profile,
 tracker, applications, approved resumes) lives in a separate, private
@@ -41,9 +44,9 @@ looks like a placeholder that escaped its draft, that is exactly what it is.
 
 ## 📬 Contributing
 
-Not yet — the paint is barely dry. Star it if you're curious, check back when
-there's something to kick the tyres on, and in the meantime enjoy the silence
-of a repo with nothing to break yet.
+Not yet — the paint is barely dry. Curious humans of every title are welcome
+to star it, watch it, and check back when there's something to kick the tyres
+on. In the meantime, enjoy the silence of a repo with nothing to break yet.
 
 ## 📄 License
 
