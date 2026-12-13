@@ -7,9 +7,16 @@ If either is missing, stop and ask — do not improvise rules.
   says so in its commit message (`goals: G<n>`); update traceability in the
   same commit. No goal, no build. Simplicity/accessibility is the top
   priority and wins ties (see GOALS.md).
-- **Reference, not foundation:** the Resume workspace
-  (`/Users/vdandavate/tools/backups/Resume`) is the reference
-  implementation. Legacy weJobSearch documents in
+- **Ask, don't assume locations:** if a location the owner has not
+  explicitly confirmed is needed — above all the documents (data) repo —
+  stop and ask. Never guess from old folder names, backups, or earlier
+  tentative suggestions. Engine and documents are separate repos; the
+  documents repo path is the owner's to name.
+- **Reference, not foundation:** the former Resume reference
+  implementation's behavior is preserved in the scripts copied into
+  `scripts/` here. That old workspace is being deleted by the owner: do
+  not use it, refer to it as a location, or treat it as the documents
+  repo. Legacy weJobSearch documents in
   `/Users/vdandavate/tools/backups/weJobSearchFutureDocs/` are historical
   record only — new work must not depend on them in any way (no code, no
   runtime, no requirement traced to them as authority).
