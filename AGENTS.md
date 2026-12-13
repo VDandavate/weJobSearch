@@ -18,6 +18,13 @@ If either is missing, stop and ask — do not improvise rules.
   This repo has no naming checker yet; the grill decides if/when one is
   added. Never claim naming compliance without running the repo's checker
   when one exists.
+- **Plain words for the owner:** anything shown to the owner — chat
+  replies, summaries, run notes — is plain, simple English. No internal
+  jargon, ever: no fit "band", no status names like manualReview, no
+  "precheck" or "provisional" without plain words. Say "needs your check",
+  "already applied, so removed", "match about 75%". Code and on-disk JSON
+  may keep their internal names; translate them in everything the owner
+  reads. Script names inside commands are fine.
 - **No code before spec:** write no production code until a
   grill-ideas-to-specs spec is owner-approved. Ask, don't assume; ask
   clarifications one at a time, with context and a recommendation. Keep
