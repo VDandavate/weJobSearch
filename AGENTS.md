@@ -20,6 +20,7 @@ If either is missing, stop and ask — do not improvise rules.
   when one exists.
 - **No code before spec:** write no production code until a
   grill-ideas-to-specs spec is owner-approved. Ask, don't assume; ask
-  clarifications one at a time, with context and a recommendation.
+  clarifications one at a time, with context and a recommendation. Keep
+  answers short and simple — no blobs.
 - **Gates:** none defined yet. Do not invent gate commands; the approved
   spec names them.
