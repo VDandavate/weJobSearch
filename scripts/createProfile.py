@@ -14,6 +14,7 @@ import tempfile
 import uuid
 
 from resolveBaseline import git, resolve
+from seekerSettings import loadSettings
 
 headings = ("Baseline", "Target work and title variants", "Evidence of fit",
             "Firm filters", "Preferences")
@@ -71,10 +72,11 @@ def parseProfile(data):
 
 
 @contextmanager
-def profileLock():
+def profileLock(settings=None):
+    settings = loadSettings() if settings is None else settings
     root = Path(git("rev-parse", "--show-toplevel").strip())
-    folder = root / "userProfile"
-    scratch = folder / "drafts"
+    folder = root / settings["profileDir"]
+    scratch = root / settings["profileDraftsDir"]
     for directory in (folder, scratch):
         if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
             raise ValueError(f"{directory.name} must be a regular directory.")
@@ -88,7 +90,7 @@ def profileLock():
     lock = scratch / "profile.lock"
     with os.fdopen(os.open(lock, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600), "r+") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
-        yield folder / "JobSearchProfile.md", scratch / "profile.json"
+        yield folder / settings["profileFileName"], scratch / "profile.json"
 
 
 def fileDigest(target):
@@ -158,7 +160,7 @@ def requireVersion(state, version):
         raise ValueError("The draft changed. Resume the latest version.")
 
 
-def verifyBaseline(markdown, current, state, revision):
+def verifyBaseline(markdown, current, state, revision, settings=None):
     sections, (reference, recordedRevision) = parseProfile(markdown)
     if state["mode"] == "update":
         previous, _ = parseProfile(current)
@@ -168,14 +170,14 @@ def verifyBaseline(markdown, current, state, revision):
         return
     if recordedRevision != revision:
         raise ValueError("The confirmed Markdown and reviewed baseline revision differ.")
-    reviewed = resolve(recordedRevision)
-    latest = resolve()
+    reviewed = resolve(recordedRevision, settings)
+    latest = resolve(settings=settings)
     if (reference != reviewed["reference"] or reference != latest["reference"]
             or reviewed["sourceBlobs"] != latest["sourceBlobs"]):
         raise ValueError("Approved evidence sources changed. Revalidate and confirm the draft again.")
 
 
-def publish(target, path, state, args):
+def publish(target, path, state, args, settings=None):
     markdown = sys.stdin.buffer.read()
     confirmed = digest(markdown)
     if confirmed != args.confirmed:
@@ -183,7 +185,7 @@ def publish(target, path, state, args):
     current = readRegular(target)
     if state["base"] != (None if current is None else digest(current)):
         raise ValueError("Reconcile the direct edit with the pending draft before saving.")
-    verifyBaseline(markdown, current, state, args.revision)
+    verifyBaseline(markdown, current, state, args.revision, settings)
     if confirmed != state["base"]:
         writeDraft(path, {**state, "status": "publishing", "confirmed": confirmed})
         if fileDigest(target) != state["base"]:
@@ -195,6 +197,7 @@ def publish(target, path, state, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--settings", help="path to seeker settings file (default: today's values)")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("start").add_argument("mode", choices=("create", "update", "refresh"))
     commands.add_parser("resume")
@@ -208,7 +211,8 @@ def main():
     publication.add_argument("confirmed")
     args = parser.parse_args()
     try:
-        with profileLock() as (target, path):
+        settings = loadSettings(args.settings)
+        with profileLock(settings) as (target, path):
             state = recover(target, path, reconcile=args.command == "rebase")
             if args.command == "start":
                 state = newDraft(target, state, args.mode)
@@ -219,8 +223,8 @@ def main():
             else:
                 requireVersion(state, args.version)
                 if args.command == "publish":
-                    publish(target, path, state, args)
-                    print("Saved userProfile/JobSearchProfile.md")
+                    publish(target, path, state, args, settings)
+                    print(f"Saved {settings['profileDir']}/{settings['profileFileName']}")
                     return
                 state = {**state, "version": uuid.uuid4().hex, "answer": readAnswer()}
                 if args.command == "rebase":

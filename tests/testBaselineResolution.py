@@ -85,6 +85,23 @@ class BaselineResolutionTests(unittest.TestCase):
         self.assertEqual(third["sources"]["word"], renamed)
         self.assertNotEqual(second["sourceBlobs"]["word"], third["sourceBlobs"]["word"])
 
+    def testResolvesSyntheticRegistryPath(self):
+        self.git("switch", "-q", "main")
+        self.write("config/MyBaselines.json", json.dumps({
+            "reference": "sample", "sources": self.sources,
+        }))
+        self.git("add", "--", "config")
+        self.git("commit", "-qm", "Synthetic registry path")
+        self.git("switch", "-qc", "synthetic")
+        settings = self.root / "settings.yaml"
+        settings.write_text("baselineRegistryPath: config/MyBaselines.json\n")
+        result = self.resolve("--settings", str(settings))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["sources"], self.sources)
+        missing = self.resolve("--settings", str(self.root / "missing.yaml"))
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn("missing.yaml", missing.stderr)
+
     def testMissingSourceLeavesProfileIntact(self):
         self.git("switch", "-q", "main")
         self.sources["pdf"] = "master/Missing.pdf"

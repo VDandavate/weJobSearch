@@ -61,11 +61,13 @@ class HandoffTests(unittest.TestCase):
         return subprocess.run(["git", *args], cwd=self.root, capture_output=True,
                               text=True, check=True)
 
-    def runHandoff(self, *extra):
+    def runHandoff(self, *extra, inputData=None, settings=None):
         payload = self.root / "handoff.json"
-        payload.write_text(json.dumps(handoffInput()))
-        return subprocess.run([sys.executable, str(script), str(payload), *extra],
-                              cwd=self.root, capture_output=True, text=True)
+        payload.write_text(json.dumps(inputData or handoffInput()))
+        args = [sys.executable, str(script), str(payload), *extra]
+        if settings is not None:
+            args += ["--settings", str(settings)]
+        return subprocess.run(args, cwd=self.root, capture_output=True, text=True)
 
     def staged(self):
         out = self.git("diff", "--cached", "--name-only").stdout
@@ -104,6 +106,66 @@ class HandoffTests(unittest.TestCase):
         result = self.runHandoff()
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.root / "userProfile/jobDescriptions/globexPmoDirector.md").exists())
+
+    def testSyntheticLayoutAndWords(self):
+        syntheticTracker = "docs/my-tracker.md"
+        for rel, text in [
+            (syntheticTracker,
+             "# Tracker\n\n"
+             "| Company | Title | ReqId | State | Updated | Sent | Score |\n"
+             "| --- | --- | --- | --- | --- | --- | --- |\n"
+             "| Acme | [PM](https://example.invalid/1) | R-1 | Passed | 2026-12-01 | NotSent | 40% |\n"),
+            ("docs/reusable.md", "# Reusable\nSynthetic answer line.\n"),
+        ]:
+            path = self.root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+        settings = self.root / "settings.yaml"
+        settings.write_text(
+            "trackerPath: docs/my-tracker.md\n"
+            "jobDescriptionsDir: docs/jds\n"
+            "reusableAnswersPath: docs/reusable.md\n"
+            "employerColumn: Company\n"
+            "roleColumn: Title\n"
+            "requisitionColumn: ReqId\n"
+            "statusColumn: State\n"
+            "lastUpdatedColumn: Updated\n"
+            "fitColumn: Score\n"
+            "leadStatus: Waiting\n"
+            "liveStatusWords: [Waiting, Done]\n"
+            "appliedStatusPrefix: Done\n"
+            "unverifiedWord: UnknownZ\n"
+            "sentNoneWord: NotSent\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "Synthetic handoff layout")
+        payload = handoffInput()
+        del payload["requisition"]
+        payload["jd"] = {**payload["jd"], "requisition": None}
+        result = self.runHandoff(inputData=payload, settings=settings)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = json.loads(result.stdout)
+        self.assertEqual(out["jdPath"], "docs/jds/globexPmoDirector.md")
+        self.assertIn("Synthetic answer line.", out["reusableAnswers"])
+        trackerText = (self.root / syntheticTracker).read_text()
+        row = [line for line in trackerText.splitlines()
+               if line.startswith("| Globex")][0]
+        self.assertIn("| Waiting |", row)
+        self.assertIn("| NotSent |", row)
+        self.assertIn("| UnknownZ |", row)
+        jdText = (self.root / out["jdPath"]).read_text()
+        self.assertIn("Requisition: UnknownZ", jdText)
+
+    def testMissingRequiredColumnRefusesAndWritesNothing(self):
+        path = self.root / trackerRel
+        text = path.read_text().replace(" | Fit |", " | Score |")
+        path.write_text(text)
+        self.git("add", "-A")
+        self.git("commit", "-qm", "Broken tracker header")
+        result = self.runHandoff()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Fit", result.stderr)
+        self.assertFalse((self.root / "userProfile/jobDescriptions/globexPmoDirector.md").exists())
+        self.assertEqual(path.read_text(), text)
 
     def testReusableAnswersReturnedWhenPresent(self):
         reusable = self.root / "userProfile/answers/reusable.md"

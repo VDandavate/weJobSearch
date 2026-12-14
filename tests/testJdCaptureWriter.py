@@ -25,12 +25,16 @@ class JdCaptureWriterTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
 
-    def write(self, payload):
+    def write(self, payload, settingsText=None):
         inputPath = self.root / "capture.json"
         outputPath = self.root / "job-description.md"
         inputPath.write_text(json.dumps(payload))
-        result = subprocess.run([sys.executable, str(script), str(inputPath), str(outputPath)],
-                                capture_output=True, text=True)
+        args = [sys.executable, str(script), str(inputPath), str(outputPath)]
+        if settingsText is not None:
+            settingsPath = self.root / "settings.yaml"
+            settingsPath.write_text(settingsText)
+            args += ["--settings", str(settingsPath)]
+        result = subprocess.run(args, capture_output=True, text=True)
         return result, outputPath
 
     def testCompleteCaptureWritesPinnedHeader(self):
@@ -54,6 +58,20 @@ class JdCaptureWriterTests(unittest.TestCase):
         self.assertIn("Observed status: Unverified", text)
         self.assertIn("salary band", text)
         self.assertIn("requisition", text.lower())
+
+    def testSyntheticUnverifiedAndNoneWords(self):
+        result, output = self.write(
+            capture(requisition=None, observedStatus=None, unverifiable=[]),
+            settingsText="unverifiedWord: UnknownZ\nsentNoneWord: NothingZ\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = output.read_text()
+        self.assertIn("Requisition: UnknownZ", text)
+        self.assertIn("Observed status: UnknownZ", text)
+        complete, completeOutput = self.write(
+            capture(unverifiable=[]),
+            settingsText="unverifiedWord: UnknownZ\nsentNoneWord: NothingZ\n")
+        self.assertEqual(complete.returncode, 0, complete.stderr)
+        self.assertIn("Unverifiable: NothingZ", completeOutput.read_text())
 
     def testMissingRequiredFieldRefusesAndWritesNothing(self):
         payload = capture()

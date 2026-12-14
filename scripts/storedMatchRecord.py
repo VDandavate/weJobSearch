@@ -11,10 +11,13 @@ import json
 import math
 import sys
 
+from seekerSettings import loadSettings
+
 REQUIRED_FIELDS = ("counted", "uncounted", "mustHavesOrdered")
 
 
-def evaluate(posting):
+def evaluate(posting, settings=None):
+    settings = loadSettings() if settings is None else settings
     for field in REQUIRED_FIELDS:
         if not isinstance(posting.get(field), list):
             raise ValueError(f"posting field {field!r} must be a list")
@@ -55,7 +58,7 @@ def evaluate(posting):
         "headlineMismatch": mismatchFlag,
         "headlineMismatchReason": mismatchReason,
         "matchPct": matchPct,
-        "fit": "Unverified" if matchPct is None else f"{matchPct}%",
+        "fit": settings["unverifiedWord"] if matchPct is None else f"{matchPct}%",
         "customizationRequired": required,
     }
 
@@ -63,13 +66,15 @@ def evaluate(posting):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("postings", help="JSON array file of agent-supplied posting evidence")
+    parser.add_argument("--settings", help="path to seeker settings file (default: today's values)")
     args = parser.parse_args()
     try:
+        settings = loadSettings(args.settings)
         with open(args.postings) as handle:
             rows = json.load(handle)
         if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
             raise ValueError("postings must be a JSON array of objects")
-        output = [evaluate(row) for row in rows]
+        output = [evaluate(row, settings) for row in rows]
     except (OSError, ValueError) as error:
         print(f"Invalid input: {error}", file=sys.stderr)
         return 2

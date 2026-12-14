@@ -6,11 +6,16 @@ from pathlib import Path
 import subprocess
 
 from resolveBaseline import git
+from seekerSettings import loadSettings
 
-packageLayout = ("userProfile", "applications")
+
+def layoutSegments(settings):
+    return Path(settings["applicationsDir"]).parts
 
 
-def packagePath(worktree, applicationId):
+def packagePath(worktree, applicationId, settings=None):
+    settings = loadSettings() if settings is None else settings
+    packageLayout = layoutSegments(settings)
     candidate = worktree
     for segment in (*packageLayout, applicationId):
         candidate /= segment
@@ -34,14 +39,15 @@ def branchName(ref):
     return None
 
 
-def branchMatches(applicationId):
+def branchMatches(applicationId, settings=None):
     """Return packages that exist on a branch tip but in no worktree."""
+    settings = loadSettings() if settings is None else settings
     matches = {}
     try:
         refs = git("for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes").split()
     except subprocess.CalledProcessError:
         return []
-    path = "/".join((*packageLayout, applicationId))
+    path = "/".join((*layoutSegments(settings), applicationId))
     for ref in refs:
         name = branchName(ref)
         if not name or name == "HEAD":
@@ -56,7 +62,8 @@ def branchMatches(applicationId):
     return list(matches.values())
 
 
-def locate(applicationId):
+def locate(applicationId, settings=None):
+    settings = loadSettings() if settings is None else settings
     if applicationId == ".." or "\x00" in applicationId or Path(applicationId).parts != (applicationId,):
         raise ValueError("Use an application ID that is a single directory name.")
     root = Path(git("rev-parse", "--show-toplevel").rstrip("\n")).resolve()
@@ -68,7 +75,7 @@ def locate(applicationId):
         worktree = Path(fields[0][len("worktree "):]).resolve()
         if not worktree.is_dir():
             continue
-        candidate = packagePath(worktree, applicationId)
+        candidate = packagePath(worktree, applicationId, settings)
         if candidate.is_dir():
             matches.append(packageInfo("current", candidate, worktree))
     if len(matches) > 1:
@@ -76,21 +83,22 @@ def locate(applicationId):
         raise ValueError(f"Conflicting package paths. Resolve authoritative ownership: {locations}")
     if matches:
         return matches[0]
-    branches = branchMatches(applicationId)
+    branches = branchMatches(applicationId, settings)
     if len(branches) > 1:
         locations = ", ".join(f'{match["path"]} on {match["branch"]}' for match in branches)
         raise ValueError(f"Conflicting package paths. Resolve authoritative ownership: {locations}")
     if branches:
         return branches[0]
-    return packageInfo("new", root.joinpath(*packageLayout, applicationId), root)
+    return packageInfo("new", root.joinpath(*layoutSegments(settings), applicationId), root)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--settings", help="path to seeker settings file (default: today's values)")
     parser.add_argument("applicationId")
     args = parser.parse_args()
     try:
-        print(json.dumps(locate(args.applicationId)))
+        print(json.dumps(locate(args.applicationId, loadSettings(args.settings))))
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Application lookup failed: {error}\n")
 

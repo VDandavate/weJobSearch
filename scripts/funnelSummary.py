@@ -10,7 +10,8 @@ import json
 import sys
 from datetime import date
 
-from trackerPrecheck import readTrackerRows
+from seekerSettings import loadSettings
+from trackerPrecheck import parseTracker, readTrackerText, trackerHeader
 
 
 def statusStem(status):
@@ -25,23 +26,28 @@ def parseDate(text):
         return None
 
 
-def summarize(rows, runDate):
+def summarize(rows, runDate, settings=None):
+    settings = loadSettings() if settings is None else settings
+    statusColumn = settings["statusColumn"]
+    fitColumn = settings["fitColumn"]
     countsByStatus = {}
     countsByFit = {}
     overdue = []
     manualReview = []
     for row in rows:
-        stem = statusStem(row.get("Status"))
+        stem = statusStem(row.get(statusColumn))
         countsByStatus[stem] = countsByStatus.get(stem, 0) + 1
-        fit = row.get("Fit") or "Unverified"
+        fit = row.get(fitColumn) or settings["unverifiedWord"]
         countsByFit[fit] = countsByFit.get(fit, 0) + 1
-        summary = {"employer": row.get("Employer"), "role": row.get("Role"),
-                   "status": row.get("Status"), "lastUpdated": row.get("Last updated"),
+        summary = {"employer": row.get(settings["employerColumn"]),
+                   "role": row.get(settings["roleColumn"]),
+                   "status": row.get(statusColumn),
+                   "lastUpdated": row.get(settings["lastUpdatedColumn"]),
                    "fit": fit}
-        updated = parseDate(row.get("Last updated") or "")
+        updated = parseDate(row.get(settings["lastUpdatedColumn"]) or "")
         if stem in ("Lead", "Applied") and updated and (runDate - updated).days >= 45:
             overdue.append(summary)
-        if stem == "Lead" and fit == "Unverified":
+        if stem == settings["leadStatus"] and fit == settings["unverifiedWord"]:
             manualReview.append(summary)
     return {"countsByStatus": countsByStatus, "countsByFit": countsByFit,
             "overdue": overdue, "manualReview": manualReview,
@@ -51,16 +57,28 @@ def summarize(rows, runDate):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-date", required=True, help="YYYY-MM-DD reference date")
+    parser.add_argument("--settings", help="path to seeker settings file (default: today's values)")
     args = parser.parse_args()
     runDate = parseDate(args.run_date)
     if runDate is None:
         print(f"Invalid --run-date {args.run_date!r}: expected YYYY-MM-DD", file=sys.stderr)
         return 2
-    rows = readTrackerRows()
-    if rows is None:
+    try:
+        settings = loadSettings(args.settings)
+    except ValueError as error:
+        print(f"Invalid settings input: {error}", file=sys.stderr)
+        return 2
+    text = readTrackerText(settings)
+    header = None if text is None else trackerHeader(text, settings)
+    if text is None or header is None:
         print("Tracker unreadable or missing on main: cannot summarize", file=sys.stderr)
         return 2
-    print(json.dumps(summarize(rows, runDate), indent=2))
+    if settings["statusColumn"] not in header:
+        print(f"Tracker missing required column: {settings['statusColumn']}",
+              file=sys.stderr)
+        return 2
+    rows = parseTracker(text, settings)
+    print(json.dumps(summarize(rows, runDate, settings), indent=2))
     return 0
 
 

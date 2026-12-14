@@ -1,6 +1,7 @@
 """Tracker-first precheck: drop candidates already applied for, by requisition identity.
 
-Reads userProfile/JobApplicationTracker.md from local main in the data repo
+Reads the tracker (default ``userProfile/JobApplicationTracker.md``, or
+``trackerPath`` from ``--settings``) from local main in the data repo
 (cwd must be inside that working tree). Candidate rows arrive as a JSON array
 file; the result is JSON on stdout. A missing/unreadable tracker yields
 provisional output with zero drops, never a silent pass.
@@ -12,38 +13,58 @@ import re
 import subprocess
 import sys
 
-TRACKER_PATH = "userProfile/JobApplicationTracker.md"
+from seekerSettings import loadSettings
+
 VENDOR_WORDS = {"workday", "greenhouse", "ashby", "lever", "adp"}
+
+
+def resolvedSettings(settings):
+    return loadSettings() if settings is None else settings
 
 
 def normalizeEmployer(text):
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", (text or "").lower())).strip()
 
 
-def requisitionTokens(text):
-    if text is None or str(text).strip().lower() == "unverified":
+def requisitionTokens(text, settings=None):
+    settings = resolvedSettings(settings)
+    unverified = settings["unverifiedWord"].casefold()
+    if text is None or str(text).strip().casefold() == unverified:
         return []
     tokens = []
     for token in re.findall(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*", str(text)):
-        if token.lower() not in VENDOR_WORDS and token.lower() != "unverified":
+        if token.lower() not in VENDOR_WORDS and token.casefold() != unverified:
             tokens.append(token.upper())
     return tokens
 
 
-def identityKeys(employer, requisition):
+def identityKeys(employer, requisition, settings=None):
     employerNorm = normalizeEmployer(employer)
-    return {f"{employerNorm}|{token}" for token in requisitionTokens(requisition)}
+    return {f"{employerNorm}|{token}"
+            for token in requisitionTokens(requisition, settings)}
 
 
 def splitRow(line):
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
 
 
-def parseTracker(text):
+def trackerHeader(text, settings=None):
+    settings = resolvedSettings(settings)
+    for line in text.splitlines():
+        if (line.strip().startswith("|")
+                and settings["employerColumn"] in line
+                and settings["requisitionColumn"] in line):
+            return splitRow(line)
+    return None
+
+
+def parseTracker(text, settings=None):
+    settings = resolvedSettings(settings)
     lines = text.splitlines()
     headerIndex = next((i for i, line in enumerate(lines)
-                        if line.strip().startswith("|") and "Employer" in line
-                        and "Requisition" in line), None)
+                        if line.strip().startswith("|")
+                        and settings["employerColumn"] in line
+                        and settings["requisitionColumn"] in line), None)
     if headerIndex is None:
         return None
     header = splitRow(lines[headerIndex])
@@ -59,19 +80,33 @@ def parseTracker(text):
     return rows
 
 
-def readTrackerRows():
+def readTrackerText(settings=None):
+    settings = resolvedSettings(settings)
     try:
-        result = subprocess.run(["git", "show", f"main:{TRACKER_PATH}"],
-                                capture_output=True, text=True, check=True)
+        result = subprocess.run(
+            ["git", "show", f"main:{settings['trackerPath']}"],
+            capture_output=True, text=True, check=True)
     except (OSError, subprocess.CalledProcessError):
         return None
-    return parseTracker(result.stdout)
+    return result.stdout
+
+
+def readTrackerRows(settings=None):
+    settings = resolvedSettings(settings)
+    text = readTrackerText(settings)
+    return None if text is None else parseTracker(text, settings)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("candidates", help="JSON array file of candidate rows")
+    parser.add_argument("--settings", help="path to seeker settings file (default: today's values)")
     args = parser.parse_args()
+    try:
+        settings = loadSettings(args.settings)
+    except ValueError as error:
+        print(f"Invalid settings input: {error}", file=sys.stderr)
+        return 2
     try:
         with open(args.candidates) as handle:
             candidates = json.load(handle)
@@ -81,26 +116,33 @@ def main():
         print(f"Invalid candidates input: {error}", file=sys.stderr)
         return 2
 
-    rows = readTrackerRows()
+    rows = readTrackerRows(settings)
     provisional = rows is None
-    applied = [r for r in (rows or []) if r.get("Status", "").startswith("Applied")]
+    employerColumn = settings["employerColumn"]
+    statusColumn = settings["statusColumn"]
+    requisitionColumn = settings["requisitionColumn"]
+    applied = [r for r in (rows or [])
+               if r.get(statusColumn, "").startswith(settings["appliedStatusPrefix"])]
     appliedKeys = {}
     appliedEmployers = set()
     for row in applied:
-        employerNorm = normalizeEmployer(row.get("Employer"))
+        employerNorm = normalizeEmployer(row.get(employerColumn))
         appliedEmployers.add(employerNorm)
-        for key in identityKeys(row.get("Employer"), row.get("Requisition")):
+        for key in identityKeys(row.get(employerColumn),
+                                row.get(requisitionColumn), settings):
             appliedKeys[key] = row
 
     kept, dropped, flagged = [], [], []
     for candidate in candidates:
-        keys = identityKeys(candidate.get("employer"), candidate.get("requisition"))
+        keys = identityKeys(candidate.get("employer"),
+                            candidate.get("requisition"), settings)
         match = next((appliedKeys[key] for key in keys if key in appliedKeys), None)
         if match is not None and not provisional:
             dropped.append({"candidate": candidate, "tracker": match})
             continue
         kept.append(candidate)
-        if (not provisional and not requisitionTokens(candidate.get("requisition"))
+        if (not provisional
+                and not requisitionTokens(candidate.get("requisition"), settings)
                 and normalizeEmployer(candidate.get("employer")) in appliedEmployers):
             flagged.append(candidate)
 

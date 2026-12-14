@@ -25,11 +25,15 @@ class StoredMatchRecordTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
 
-    def evaluate(self, rows):
+    def evaluate(self, rows, settingsText=None):
         path = self.root / "postings.json"
         path.write_text(json.dumps(rows))
-        return subprocess.run([sys.executable, str(script), str(path)],
-                              capture_output=True, text=True)
+        args = [sys.executable, str(script), str(path)]
+        if settingsText is not None:
+            settingsPath = self.root / "settings.yaml"
+            settingsPath.write_text(settingsText)
+            args += ["--settings", str(settingsPath)]
+        return subprocess.run(args, capture_output=True, text=True)
 
     def records(self, rows):
         result = self.evaluate(rows)
@@ -61,6 +65,13 @@ class StoredMatchRecordTests(unittest.TestCase):
         self.assertIsNone(out[0]["matchPct"])
         self.assertEqual(out[0]["fit"], "Unverified")
         self.assertFalse(out[0]["customizationRequired"])
+
+    def testSyntheticUnverifiedWord(self):
+        result = self.evaluate(
+            [posting(counted=[], uncounted=[], mustHavesOrdered=[])],
+            settingsText="unverifiedWord: UnknownZ\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)[0]["fit"], "UnknownZ")
 
     def testNearestFiveRounding(self):
         out = self.records([posting(counted=["a", "b"], uncounted=["c"],

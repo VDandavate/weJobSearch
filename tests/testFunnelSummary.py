@@ -42,9 +42,19 @@ class FunnelSummaryTests(unittest.TestCase):
         self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
                  "commit", "-qm", "Fixture tracker")
 
-    def summarize(self, runDate="2026-12-13"):
-        return subprocess.run([sys.executable, str(script), "--run-date", runDate],
-                              cwd=self.root, capture_output=True, text=True)
+    def summarize(self, runDate="2026-12-13", settings=None):
+        args = [sys.executable, str(script), "--run-date", runDate]
+        if settings is not None:
+            args += ["--settings", str(settings)]
+        return subprocess.run(args, cwd=self.root, capture_output=True, text=True)
+
+    def writeTrackerAt(self, rel, text):
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        self.git("add", "--", rel)
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "commit", "-qm", "Synthetic tracker")
 
     def testCountsEveryOutput(self):
         self.writeTracker()
@@ -66,6 +76,54 @@ class FunnelSummaryTests(unittest.TestCase):
         result = self.summarize()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("tracker", result.stderr.lower())
+
+    def testSyntheticColumnsAndStatusWords(self):
+        self.writeTrackerAt("docs/tracker.md", """# Tracker
+
+| Company | Title | ReqId | State | Updated | Sent | Score |
+| --- | --- | --- | --- | --- | --- | --- |
+| Acme | PM | R-1 | Done | 2026-12-13 | NotSent | 80% |
+| Globex | PMO | R-2 | Waiting | 2026-12-01 | NotSent | Unknown |
+""")
+        settings = self.root / "settings.yaml"
+        settings.write_text(
+            "trackerPath: docs/tracker.md\n"
+            "employerColumn: Company\n"
+            "roleColumn: Title\n"
+            "requisitionColumn: ReqId\n"
+            "statusColumn: State\n"
+            "lastUpdatedColumn: Updated\n"
+            "fitColumn: Score\n"
+            "appliedStatusPrefix: Done\n"
+            "leadStatus: Waiting\n"
+            "liveStatusWords: [Waiting, Done]\n"
+            "unverifiedWord: Unknown\n")
+        result = self.summarize(settings=settings)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = json.loads(result.stdout)
+        self.assertEqual(out["countsByStatus"], {"Done": 1, "Waiting": 1})
+        self.assertEqual(out["countsByFit"], {"80%": 1, "Unknown": 1})
+        self.assertEqual([row["employer"] for row in out["manualReview"]], ["Globex"])
+
+    def testMissingStatusColumnStopsNamingIt(self):
+        self.writeTrackerAt("docs/tracker.md", """# Tracker
+
+| Company | Title | ReqId | Updated | Sent | Score |
+| --- | --- | --- | --- | --- | --- |
+| Acme | PM | R-1 | 2026-12-13 | NotSent | 80% |
+""")
+        settings = self.root / "settings.yaml"
+        settings.write_text(
+            "trackerPath: docs/tracker.md\n"
+            "employerColumn: Company\n"
+            "roleColumn: Title\n"
+            "requisitionColumn: ReqId\n"
+            "statusColumn: State\n"
+            "lastUpdatedColumn: Updated\n"
+            "fitColumn: Score\n")
+        result = self.summarize(settings=settings)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("State", result.stderr)
 
     def testLegacySixColumnFitReadsUnverified(self):
         legacy = TRACKER.replace(" | Fit |\n| --- | --- | --- | --- | --- | --- | --- |",

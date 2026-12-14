@@ -40,8 +40,11 @@ class ProfileMaintenanceTests(unittest.TestCase):
         self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
                  "commit", "--allow-empty", "-qm", "Fictional baseline")
 
-    def runHelper(self, command, *args, body=""):
-        return subprocess.run([sys.executable, str(helper), command, *args],
+    def runHelper(self, command, *args, body="", settings=None):
+        prefix = []
+        if settings is not None:
+            prefix = ["--settings", str(settings)]
+        return subprocess.run([sys.executable, str(helper), *prefix, command, *args],
                               cwd=self.root, input=body, capture_output=True, text=True)
 
     def markdown(self, preference="Remote"):
@@ -78,6 +81,26 @@ class ProfileMaintenanceTests(unittest.TestCase):
         self.assertEqual(self.target.read_text(), self.markdown())
         self.assertNotEqual(self.runHelper("resume").returncode, 0)
         self.assertNotEqual(self.runHelper("start", "create", body="{}").returncode, 0)
+
+    def testSyntheticProfileDirFileAndDrafts(self):
+        settings = self.root / "settings.yaml"
+        settings.write_text(
+            "profileDir: myProfile\n"
+            "profileFileName: MyProfile.md\n"
+            "profileDraftsDir: myProfile/drafts\n")
+        started = self.runHelper("start", "create", settings=settings,
+                                 body='{"nextQuestion": "work model"}')
+        self.assertEqual(started.returncode, 0, started.stderr)
+        self.assertTrue((self.root / "myProfile/drafts/profile.json").is_file())
+        version = json.loads(started.stdout)["version"]
+        self.assertFalse((self.root / "userProfile").exists())
+        digest = hashlib.sha256(self.markdown().encode()).hexdigest()
+        saved = self.runHelper("publish", version, self.revision, digest,
+                               settings=settings, body=self.markdown())
+        self.assertEqual(saved.returncode, 0, saved.stderr)
+        self.assertIn("myProfile/MyProfile.md", saved.stdout)
+        self.assertEqual((self.root / "myProfile/MyProfile.md").read_text(),
+                         self.markdown())
 
     def testPreservesDirectEditAndDraftOnStaleSave(self):
         self.assertEqual(self.publish(self.checkpoint(), self.markdown()).returncode, 0)

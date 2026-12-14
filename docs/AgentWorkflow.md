@@ -131,22 +131,22 @@ Run from inside the data-repo working tree (except `checkPackage.py`, from
 the package worktree). Every script exits nonzero with the reason on stderr
 when it refuses; results are JSON on stdout unless noted.
 
-- `trackerPrecheck.py candidates.json`
+- `trackerPrecheck.py candidates.json [--settings <path>]`
 - `structuredPreferencesFitFilter.py userProfile/jobPreferences.yaml facts.json`
-- `storedMatchRecord.py postings.json`
-- `jdCaptureWriter.py capture.json output/job-description.md`
-- `locateApplication.py <applicationId>` — JSON with `kind`
+- `storedMatchRecord.py postings.json [--settings <path>]`
+- `jdCaptureWriter.py capture.json output/job-description.md [--settings <path>]`
+- `locateApplication.py [--settings <path>] <applicationId>` — JSON with `kind`
   (`new`/`existing`/…), `path`, `worktree`
 - `claimGroundingCheck.py <draft> <source> [<source> …]`
 - `structuredAnswersHeader.py <answers.md> <posting.md> <prefs> --from <state>`
 - `checkPackage.py [--pages N] [--revision REV] <package-dir>`
-- `handoffWithoutCustomization.py [--commit] input.json`
-- `funnelSummary.py --run-date YYYY-MM-DD`
+- `handoffWithoutCustomization.py [--commit] [--settings <path>] input.json`
+- `funnelSummary.py --run-date YYYY-MM-DD [--settings <path>]`
 - `archivePromoteGuards.py archive <applicationId>`
 - `archivePromoteGuards.py promote-check <applicationId> [--proposed-rev REV]`
 - `roleProfileCitationChecker.py <role-profile.md>`
-- `resolveBaseline.py` — no arguments
-- `createProfile.py {start,resume,checkpoint,rebase,publish} …` (see its `--help`)
+- `resolveBaseline.py [--settings <path>]`
+- `createProfile.py [--settings <path>] {start,resume,checkpoint,rebase,publish} …` (see its `--help`)
 
 ## Refusals
 

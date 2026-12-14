@@ -5,7 +5,7 @@ import json
 from pathlib import PurePosixPath
 import subprocess
 
-registryPath = "master/ApprovedBaselines.json"
+from seekerSettings import loadSettings
 sourceKeys = ("word", "pdf", "careerNarrative", "changeHistory")
 
 
@@ -25,7 +25,9 @@ def committedBlob(revision, path):
     return None
 
 
-def resolve(revision=None):
+def resolve(revision=None, settings=None):
+    settings = loadSettings() if settings is None else settings
+    registryPath = settings["baselineRegistryPath"]
     if revision is None:
         try:
             revision = git("rev-parse", "--verify", "refs/heads/main^{commit}").strip()
@@ -58,8 +60,9 @@ def resolve(revision=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
+    parser.add_argument("--settings", help="path to seeker settings file (default: today's values)")
+    args = parser.parse_args()
     try:
-        print(json.dumps(resolve()))
+        print(json.dumps(resolve(settings=loadSettings(args.settings))))
     except (ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Baseline resolution failed: {error}\n")

@@ -121,6 +121,44 @@ class TrackerPrecheckTests(unittest.TestCase):
         self.assertEqual(out["counts"]["kept"], 1)
         self.assertEqual(out["counts"]["dropped"], 0)
 
+    def testSyntheticColumnsPathAndStatusWords(self):
+        tracker_rel = "docs/my-tracker.md"
+        tracker = (
+            "| Company | Title | ReqId | State | Updated | Sent | Score |\n"
+            "| --- | --- | --- | --- | --- | --- | --- |\n"
+            "| Capital One | Director | R1006121-1 | Done | 2026-12-10 | NotSent | 80% |\n")
+        path = self.root / tracker_rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(tracker)
+        self.git("add", "--", tracker_rel)
+        self.git("-c", "user.name=Fixture", "-c",
+                 "user.email=fixture@example.invalid", "commit", "-qm",
+                 "Synthetic tracker")
+        settings = self.root / "settings.yaml"
+        settings.write_text(
+            "trackerPath: docs/my-tracker.md\n"
+            "employerColumn: Company\n"
+            "requisitionColumn: ReqId\n"
+            "statusColumn: State\n"
+            "appliedStatusPrefix: Done\n"
+            "leadStatus: Waiting\n"
+            "liveStatusWords: [Waiting, Done]\n"
+            "unverifiedWord: Unknown\n")
+        candidates = self.root / "candidates.json"
+        candidates.write_text(json.dumps([
+            candidate(),
+            candidate(employer="Capital One", requisition="Unknown"),
+        ]))
+        result = subprocess.run(
+            [sys.executable, str(script), str(candidates),
+             "--settings", str(settings)],
+            cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = json.loads(result.stdout)
+        self.assertEqual(out["counts"]["dropped"], 1)
+        self.assertEqual(out["counts"]["flagged"], 1)
+        self.assertEqual(out["dropped"][0]["tracker"]["ReqId"], "R1006121-1")
+
     def testMalformedCandidateJsonRefusesNonzero(self):
         bad = self.root / "candidates.json"
         bad.write_text("{not json")

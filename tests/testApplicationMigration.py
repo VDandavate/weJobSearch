@@ -35,11 +35,12 @@ class ApplicationMigrationTests(unittest.TestCase):
         return {str(path.relative_to(directory)): hashlib.sha256(path.read_bytes()).hexdigest()
                 for path in directory.rglob("*") if path.is_file()}
 
-    def locate(self, name):
-        return subprocess.run(
-            [sys.executable, str(repository / "scripts/locateApplication.py"), name],
-            cwd=self.primary, capture_output=True, text=True,
-        )
+    def locate(self, name, settings=None):
+        args = [sys.executable, str(repository / "scripts/locateApplication.py")]
+        if settings is not None:
+            args += ["--settings", str(settings)]
+        args.append(name)
+        return subprocess.run(args, cwd=self.primary, capture_output=True, text=True)
 
     def testMovesOnlySelectedPackageAndPreservesDraftAndHistory(self):
         package = self.active / "userProfile/applications/fixtureLead"
@@ -80,6 +81,19 @@ class ApplicationMigrationTests(unittest.TestCase):
         self.assertEqual(self.git(self.active, "status", "--short", "--",
                                   "userProfile/applications/fixtureLeadRenamed/unfinished.md"),
                          "?? userProfile/applications/fixtureLeadRenamed/unfinished.md")
+
+    def testLocateUsesSyntheticApplicationsDir(self):
+        package = self.active / "myApps/fixtureLead"
+        self.write(package / "posting.md", b"Fictional role\n")
+        settings = self.primary / "settings.yaml"
+        settings.write_text("applicationsDir: myApps\n")
+        found = self.locate("fixtureLead", settings=settings)
+        self.assertEqual(found.returncode, 0, found.stderr)
+        self.assertEqual(json.loads(found.stdout)["kind"], "current")
+        self.assertTrue(json.loads(found.stdout)["path"].endswith("myApps/fixtureLead"))
+        proposed = self.locate("brandNew", settings=settings)
+        self.assertEqual(json.loads(proposed.stdout)["kind"], "new")
+        self.assertTrue(json.loads(proposed.stdout)["path"].endswith("myApps/brandNew"))
 
 
 if __name__ == "__main__":
