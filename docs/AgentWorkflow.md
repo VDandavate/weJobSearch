@@ -1,10 +1,10 @@
 # Agent Workflow — Job Search Loop
 
-For the agent operator working in the **user-data repo** (profile, tracker,
+For the agent operator working in the **documents repo** (profile, tracker,
 applications). Engine scripts live in the weJobSearch repo; run them by path
-from inside the data-repo working tree (cwd anywhere inside it;
+from inside the documents-repo working tree (cwd anywhere inside it;
 `checkPackage.py` runs from the package worktree). This document enters the
-data repo only by owner-approved commit.
+documents repo only by owner-approved commit.
 
 ## Privacy (always)
 
@@ -63,7 +63,9 @@ headline mismatch. The script recounts match % (nearest 5), applies the
 customization verdict (top-3 must-haves or headline mismatch), and emits the
 Fit cell value. Store records in the run note
 (`userProfile/searchNotes/<date>-<runId>.md`). The tracker Fit cell changes
-only via owner-approved tracker edits.
+only via owner-approved tracker edits. By hand in that same run note, add
+three lines: which sources were checked, which ones failed, and how many
+brand-new jobs each source gave first. No script writes this note.
 
 ### 4. JD capture — `jdCaptureWriter.py`
 

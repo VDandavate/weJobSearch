@@ -13,9 +13,9 @@ big, too small, or too weirdly titled for this fence-sitting little repo.
 
 This repository is the **engine**: scripts and workflow only, no personal
 data, ever. Your profile, tracker, applications, and approved resumes live
-in a separate, private document repository (Resume-style) — code and data
+in a separate, private documents repo (this owner's is named Resume and Docs) — code and data
 keep to their own sides of the fence, like well-trained houseplants.
-Scripts run from inside that data repo, where your letters, lists, and
+Scripts run from inside that documents repo, where your letters, lists, and
 late-night shortlists belong.
 
 ## 📑 Contents
@@ -57,7 +57,7 @@ You'll need Python 3.9+, git, `poppler` (`pdfinfo`/`pdftotext`), and
 pip install python-docx
 ```
 
-Then, from inside your **data repo** (engine scripts are referenced by
+Then, from inside your **documents repo** (engine scripts are referenced by
 path, never copied in):
 
 ```bash
@@ -84,7 +84,7 @@ python3 /path/to/weJobSearch/scripts/funnelSummary.py --run-date 2026-12-13
 
 ## 🧰 The toolbox
 
-Proven keepers (the Resume reference implementation's own scripts):
+Proven keepers:
 
 | Script | Job |
 |---|---|
@@ -126,13 +126,13 @@ One command, no surprises:
 python3 -m unittest discover -s tests
 ```
 
-91 tests and counting, all synthetic fixtures — no personal data in this
-repo, ever (there's a test-suite habit of keeping it that way).
+Every test uses synthetic fixtures — no personal data in this repo, ever
+(there's a test-suite habit of keeping it that way).
 
 ## 🧭 Status
 
 Built, tested, and dry-run end-to-end on fixture data — this little
-engine knows its loop. The first run against a real data repo is
+engine knows its loop. The first run against a real documents repo is
 deliberately supervised, because real employer names have a talent for
 creative variation. Curious humans of every title are welcome to star it,
 watch it, and try the gate. The dust has mostly settled; the code minds
@@ -151,7 +151,7 @@ being shared.
 
 Warmly welcomed, gently gated: run
 `python3 -m unittest discover -s tests` before opening anything, keep
-personal data out of this repo (it lives in the data repo, full stop),
+personal data out of this repo (it lives in the documents repo, full stop),
 and tag commits with their goal (`goals: G<n>`). Small, testable,
 behavior-preserving changes are the house specialty.
 
