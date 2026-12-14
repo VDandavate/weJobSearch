@@ -136,6 +136,15 @@ class SeekerSettingsTests(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.root.iterdir()), before)
         self.assertEqual(path.read_text(encoding="utf-8"), content)
 
+    def testWorkedExampleCoversEveryKeyAndYieldsDefaults(self):
+        example = (Path(__file__).resolve().parents[1] / "docs"
+                   / "jobSearchSettings.example.yaml")
+        raw = seekerSettings.parseSettingsText(
+            example.read_text(encoding="utf-8"))
+        self.assertEqual(set(raw), set(EXPECTED_DEFAULTS))
+        self.assertEqual(seekerSettings.loadSettings(str(example)),
+                         EXPECTED_DEFAULTS)
+
     def testImportsStandardLibraryOnly(self):
         source = (Path(__file__).resolve().parents[1] / "scripts"
                   / "seekerSettings.py").read_text(encoding="utf-8")

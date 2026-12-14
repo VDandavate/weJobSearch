@@ -50,9 +50,9 @@ until this file is tracked in the engine repo.
 | G1 | Baseline snapshot + pin compare | `scripts/resolveBaseline.py`, `master/ApprovedBaselines.json` | Snapshot mismatch refuses drafting |
 | G1 | Branch per application, tag-before-delete archive | Git branches, `.worktrees/<branch>`, `applied/<id>` tags | `docs/ApplicationWorkflow.md` |
 | G2 | Formatting guardrails (dates, bullets, role style, spacing, pages) | `AGENTS.md`, `scripts/checkPackage.py` (10 checks); expected look values from seeker settings (PerSeekerSettingsSpec Unit 3) | `checkPackage.py` exit code + gate in the workflow |
-| G3 | Tracker-first check, match %, customization verdict, needs-verification, coverage | `docs/JobSearch.md`, `userProfile/JobApplicationTracker.md` | Agent workflow; tracker on `main` is authoritative |
+| G3 | Tracker-first check, match %, customization verdict, needs-verification, coverage | `docs/JobSearch.md`, `userProfile/JobApplicationTracker.md`; tracker columns/status/fit words from seeker settings (PerSeekerSettingsSpec Unit 2) | Agent workflow; tracker on `main` is authoritative |
 | G3 | Answers + JD captures linked from the tracker | `userProfile/answers/`, `userProfile/jobDescriptions/` | Workflow steps 2 and 6 |
-| G4 | Small script allowlist, one test command | `scripts/` (allowlist grows per spec; Unit 1: 4 copied scripts), `tests/`; per-seeker settings reader `scripts/seekerSettings.py` and folder/tracker wiring (PerSeekerSettingsSpec Units 1–2) | `python3 -m unittest discover -s tests`; `tests/testSeekerSettings.py`; buried-literal audit `tests/testSeekerSettingsAudit.py` (PerSeekerSettingsSpec Unit 4) |
+| G4 | Small script allowlist, one test command | `scripts/` (allowlist grows per spec; Unit 1: 4 copied scripts), `tests/`; per-seeker settings reader `scripts/seekerSettings.py`, folder/tracker and look wiring, and worked example `docs/jobSearchSettings.example.yaml` (PerSeekerSettingsSpec Units 1–3 and 5) | `python3 -m unittest discover -s tests`; `tests/testSeekerSettings.py`; buried-literal audit `tests/testSeekerSettingsAudit.py` (PerSeekerSettingsSpec Unit 4) |
 | G5 | Engine/data repo separation | This repo = code only; user-data repo separate (Resume-style) | Owner review; no personal data in engine repo |
 
 ## Clean-slate protocol (owner decision, 2026-12-13)

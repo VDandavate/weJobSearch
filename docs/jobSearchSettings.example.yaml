@@ -1,0 +1,35 @@
+# Copy this file into the seeker's documents repo, for example as
+# userProfile/jobSearchSettings.yaml. Edit the values, have the seeker
+# approve them, then pass the file with --settings <path>.
+# Omitting --settings uses these same values as defaults.
+baselineRegistryPath: master/ApprovedBaselines.json
+trackerPath: userProfile/JobApplicationTracker.md
+applicationsDir: userProfile/applications
+profileDir: userProfile
+profileFileName: JobSearchProfile.md
+profileDraftsDir: userProfile/drafts
+jobDescriptionsDir: userProfile/jobDescriptions
+reusableAnswersPath: userProfile/answers/reusable.md
+approvedDir: master
+employerColumn: Employer
+roleColumn: Role
+requisitionColumn: Requisition
+statusColumn: Status
+lastUpdatedColumn: Last updated
+fitColumn: Fit
+appliedStatusPrefix: Applied
+leadStatus: Lead
+liveStatusWords: [Lead, Applied]
+unverifiedWord: Unverified
+sentNoneWord: None
+expectedPages: 3
+overdueDays: 45
+roleFontSizePt: 9.5
+roleBold: true
+roleColourHex: 1A425B
+summarySpacingPt: 5.0
+bulletChar: •
+fullMonthNames: [January, February, March, April, May, June, July, August, September, October, November, December]
+abbreviatedMonthNames: [Jan, Feb, Mar, Apr, Jun, Jul, Aug, Sep, Sept, Oct, Nov, Dec]
+moneySymbol: $
+salaryLineWords: [salary, compensation, base pay]

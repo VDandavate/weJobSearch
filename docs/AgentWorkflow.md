@@ -29,7 +29,13 @@ and names the path, key, or line. Removing the flag and file returns
 to the defaults. No script guesses a folder — the operator passes the
 real path inside the seeker’s named documents repo. Keep personal
 details and secrets out of this file; it holds names, words, and
-numbers only.
+numbers only. To start a new seeker, the operator copies the worked
+example `docs/jobSearchSettings.example.yaml` from this engine repo
+into the seeker’s documents, edits the values, and the seeker
+approves them before first real use. If the operator forgets
+`--settings` on a layout that is not the default, the script
+silently uses today’s defaults — check the flag on every run for
+that seeker.
 
 ## Sequence
 
@@ -40,14 +46,15 @@ tracker on `main` (`userProfile/JobApplicationTracker.md`) before research.
 Input: JSON array of `{employer, title, url, requisition, source}`.
 Applied requisitions (company+requisition identity) are dropped; employer
 matches without a requisition are flagged; an unreadable tracker labels
-results **provisional** and drops nothing.
+results **needs your check** and drops nothing.
 
 ### 2. Fit filter — `structuredPreferencesFitFilter.py`
 
 Evaluate agent-extracted posting facts against `userProfile/jobPreferences.yaml`
-(owner-edited only; scripts never write it). Bands: `rejected` /
-`manualReview` / `eligible` (rejected wins; reasons listed). **Salary is
-soft:** below-floor or unknown salary routes to manual review, never rejects.
+(owner-edited only; scripts never write it). Groups: turned down,
+needs your check, or eligible (turned down wins; reasons listed).
+**Salary is soft:** below-floor or unknown salary routes to needs
+your check, never rejects.
 
 ### 3. Stored match — `storedMatchRecord.py`
 
@@ -106,8 +113,8 @@ One owner-approved tracker commit on `main` per status report: status +
 date + source parenthetical, earlier stages preserved in wording. `Sent` =
 `master@<rev>` / `<applicationId>@<pdf-sha12>` / `None` / `Unverified`.
 Re-verify the posting is live before any submission. `funnelSummary.py`
-(`--run-date YYYY-MM-DD`) gives read-only counts, overdue follow-ups
-(live ≥45 days), and the manual-review list (Lead + Fit `Unverified`).
+(`--run-date YYYY-MM-DD`) gives read-only counts, overdue follow-ups,
+and the list of rows that need your check.
 
 ### 10. Archive and promote — `archivePromoteGuards.py`
 
@@ -152,7 +159,7 @@ when it refuses; results are JSON on stdout unless noted.
 
 Scripts exit nonzero with the reason on stderr; a refusal is information,
 not an obstacle to route around. Stop and surface it: baseline drift,
-unreadable tracker (provisional, drop nothing), ungrounded salary or claims,
+unreadable tracker (needs your check, drop nothing), ungrounded salary or claims,
 competing package matches, dirty tree at promotion, tag-push failure at
 archive. Humans approve; tools assist. Nothing here applies to jobs on the
 owner's behalf.

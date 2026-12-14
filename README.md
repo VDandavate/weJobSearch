@@ -34,7 +34,7 @@ late-night shortlists belong.
 
 - **Tracker-first search** — already-applied requisitions are dropped by
   identity (company + requisition), possible priors flagged, and an
-  unreadable tracker makes everything honestly _provisional_.
+  unreadable tracker labels everything **needs your check**.
 - **Fit you can argue with** — structured preferences (salary is a soft
   signal, never a hard wall), plus recountable match percentages with
   counted/uncounted evidence stored for next session.
@@ -98,11 +98,11 @@ New friends (grafted clean, from behavior descriptions):
 | Script | Job |
 |---|---|
 | `trackerPrecheck.py` | Requisition-identity dedup against the tracker |
-| `structuredPreferencesFitFilter.py` | Prefs-driven fit bands; salary stays soft |
+| `structuredPreferencesFitFilter.py` | Prefs-driven fit groups; salary stays soft |
 | `storedMatchRecord.py` | Recountable match %, verdict, Fit value |
 | `jdCaptureWriter.py` | Pinned-header job-description captures |
 | `structuredAnswersHeader.py` | Answers state header + salary-grounding refusal |
-| `funnelSummary.py` | Tracker counts, overdue list, manual-review queue |
+| `funnelSummary.py` | Tracker counts, overdue list, needs-your-check queue |
 | `claimGroundingCheck.py` | Draft claims must trace to approved sources |
 | `handoffWithoutCustomization.py` | JD + Lead-row handoff; commit only on approval |
 | `archivePromoteGuards.py` | Tag-before-delete archive; guard-only promotion |
