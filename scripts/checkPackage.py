@@ -10,12 +10,26 @@ import sys
 from docx import Document
 
 from resolveBaseline import git
+from seekerSettings import loadSettings
 
-monthNames = ("January|February|March|April|May|June|July|August|September|October|November|December")
-monthYear = re.compile(rf"\b(?:{monthNames})\s+\d{{4}}")
 monthlessPresent = re.compile(r"\b\d{4}\s+-\s+Present\b")
-abbreviatedMonth = re.compile(r"\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\b")
-badDuration = re.compile(rf"\d{{4}}[–—-]\d{{4}}|\d{{4}}\s*[–—]\s*|(?:{monthNames})\s*[–—]")
+
+
+def resolvedSettings(settings):
+    return loadSettings() if settings is None else settings
+
+
+def monthPattern(settings, key):
+    return "|".join(re.escape(name) for name in settings[key])
+
+
+def datePatterns(settings):
+    abbreviated = re.compile(
+        rf"\b(?:{monthPattern(settings, 'abbreviatedMonthNames')})\b")
+    badDuration = re.compile(
+        rf"\d{{4}}[–—-]\d{{4}}|\d{{4}}\s*[–—]\s*"
+        rf"|(?:{monthPattern(settings, 'fullMonthNames')})\s*[–—]")
+    return abbreviated, badDuration
 pageFooter = re.compile(r"(?m)^.*\bPage \d+ of \d+\s*$")
 tokenPattern = re.compile(r"[A-Za-z0-9]+")
 revisionPatterns = (
@@ -72,16 +86,20 @@ def docxBullets(path):
     )
 
 
-def roleStyleOk(path):
+def roleStyleOk(path, settings=None):
+    settings = resolvedSettings(settings)
     try:
         font = Document(path).styles["Role"].font
     except KeyError:
         return False
     color = font.color.rgb if font.color is not None and font.color.type is not None else None
-    return bool(font.size and font.size.pt == 9.5 and font.bold and str(color) == "1A425B")
+    return bool(font.size and font.size.pt == settings["roleFontSizePt"]
+                and font.bold is settings["roleBold"]
+                and str(color) == settings["roleColourHex"])
 
 
-def summarySpacingOk(path):
+def summarySpacingOk(path, settings=None):
+    settings = resolvedSettings(settings)
     spacings = []
     inSummary = False
     for paragraph in Document(path).paragraphs:
@@ -93,15 +111,21 @@ def summarySpacingOk(path):
         if inSummary and paragraph.text.strip():
             spacings.append(paragraph.paragraph_format.space_after)
     return bool(spacings) and all(
-        spacing is not None and spacing.pt == 5.0 for spacing in spacings)
+        spacing is not None and spacing.pt == settings["summarySpacingPt"]
+        for spacing in spacings)
 
 
-def dateOffenders(lines):
-    return [line for line in lines if abbreviatedMonth.search(line) or badDuration.search(line)]
+def dateOffenders(lines, settings=None):
+    settings = resolvedSettings(settings)
+    abbreviatedMonth, badDuration = datePatterns(settings)
+    return [line for line in lines
+            if abbreviatedMonth.search(line) or badDuration.search(line)]
 
 
-def roleDateOffenders(path):
+def roleDateOffenders(path, settings=None):
     """Role headings must carry Month Year; year-only section headers are exempt."""
+    settings = resolvedSettings(settings)
+    monthYear = re.compile(rf"\b(?:{monthPattern(settings, 'fullMonthNames')})\s+\d{{4}}")
     offenders = []
     for paragraph in Document(path).paragraphs:
         if paragraph.style.name != "Role" or not paragraph.text.strip():
@@ -124,22 +148,28 @@ def pdfDetails(path):
     return pages, text
 
 
-def check(package, expectedPages=3, revision=None):
+def check(package, expectedPages=None, revision=None, settings=None):
+    settings = resolvedSettings(settings)
+    if expectedPages is None:
+        expectedPages = settings["expectedPages"]
+    abbreviatedMonth, _badDuration = datePatterns(settings)
+    approvedDir = settings["approvedDir"]
     word, pdf = packageFile(package, ".docx"), packageFile(package, ".pdf")
     lines = docxLines(word)
     pages, pdfText = pdfDetails(pdf)
     body = pageFooter.sub("", pdfText)
     expected, actual = wordCounts(" ".join(lines)), wordCounts(body)
     missing, extra = expected - actual, actual - expected
-    offenders = dateOffenders(lines)
-    roleOffenders = roleDateOffenders(word)
+    offenders = dateOffenders(lines, settings)
+    roleOffenders = roleDateOffenders(word, settings)
     bullets = docxBullets(word)
-    pdfBullets = len(re.findall(r"(?m)^\s*•", pdfText))
+    pdfBullets = len(re.findall(
+        rf"(?m)^\s*{re.escape(settings['bulletChar'])}", pdfText))
     footers = footerLines(word)
     pdfTokens = Counter(tokenPattern.findall(pdfText))
     baseline = revision or recordedRevision(package)
     masterMatches = bool(baseline) and subprocess.run(
-        ["git", "diff", "--quiet", baseline, "--", "master/"]).returncode == 0
+        ["git", "diff", "--quiet", baseline, "--", f"{approvedDir}/"]).returncode == 0
     summary = [
         (pages == expectedPages, f"page count is {pages}, expected {expectedPages}"),
         (not abbreviatedMonth.search(pdfText), f"PDF abbreviated months: {abbreviatedMonth.findall(pdfText)}"),
@@ -151,10 +181,12 @@ def check(package, expectedPages=3, revision=None):
          f"missing={dict(missing.most_common(5))} extra={dict(extra.most_common(5))}"),
         (all(not wordCounts(footer) - pdfTokens for footer in footers),
          f"footer text missing from PDF: {[footer for footer in footers if wordCounts(footer) - pdfTokens][:2]}"),
-        (roleStyleOk(word), "Role style is 9.5pt bold #1A425B"),
-        (summarySpacingOk(word), "summary paragraph spacing is 5.0pt"),
-        (not git("status", "--porcelain", "--", "master/").strip(), "master/ has no uncommitted changes"),
-        (masterMatches, f"master/ matches recorded baseline {baseline[:12]}" if baseline
+        (roleStyleOk(word, settings),
+         f"Role style is {settings['roleFontSizePt']:g}pt, bold={settings['roleBold']}, #{settings['roleColourHex']}"),
+        (summarySpacingOk(word, settings),
+         f"summary paragraph spacing is {settings['summarySpacingPt']:g}pt"),
+        (not git("status", "--porcelain", "--", f"{approvedDir}/").strip(), f"{approvedDir}/ has no uncommitted changes"),
+        (masterMatches, f"{approvedDir}/ matches recorded baseline {baseline[:12]}" if baseline
          else "no recorded baseline revision in changes.md; pass --revision"),
     ]
     for passed, detail in summary:
@@ -165,14 +197,16 @@ def check(package, expectedPages=3, revision=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path)
-    parser.add_argument("--pages", type=int, default=3,
-                        help="approved page count; use only when the owner approved a different length")
+    parser.add_argument("--pages", type=int, default=None,
+                        help="approved page count; use only when the owner approved a different length; default: settings or 3")
     parser.add_argument("--revision",
                         help="baseline revision the package was built from; "
                              "default: read the recorded revision from the package changes.md")
+    parser.add_argument("--settings", help="path to seeker settings file (default: today's values)")
     args = parser.parse_args()
     try:
-        passed = check(args.package, args.pages, args.revision)
+        passed = check(args.package, args.pages, args.revision,
+                       loadSettings(args.settings))
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Package check failed: {error}\n")
     sys.exit(0 if passed else 1)

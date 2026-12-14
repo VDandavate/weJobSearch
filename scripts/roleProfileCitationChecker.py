@@ -11,14 +11,16 @@ import re
 import sys
 from pathlib import Path
 
+from seekerSettings import loadSettings
+
 URL = re.compile(r"https?://[^\s)\]]+")
 ISO_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
-MONTH_DATE = re.compile(
-    r"\b(January|February|March|April|May|June|July|August|September|"
-    r"October|November|December) \d{4}\b", re.IGNORECASE)
 
 
-def check(text):
+def check(text, settings=None):
+    settings = loadSettings() if settings is None else settings
+    monthPattern = "|".join(re.escape(name) for name in settings["fullMonthNames"])
+    monthDate = re.compile(rf"\b(?:{monthPattern}) \d{{4}}\b", re.IGNORECASE)
     sections = []
     current = None
     for line in text.splitlines():
@@ -35,7 +37,7 @@ def check(text):
         body = "\n".join(section["lines"])
         if not URL.search(body):
             failures.append(f"section {section['heading']!r}: missing URL citation")
-        if not (ISO_DATE.search(body) or MONTH_DATE.search(body)):
+        if not (ISO_DATE.search(body) or monthDate.search(body)):
             failures.append(f"section {section['heading']!r}: missing or unparseable date")
     return failures
 
@@ -43,13 +45,15 @@ def check(text):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile")
+    parser.add_argument("--settings", help="path to seeker settings file (default: today's values)")
     args = parser.parse_args()
     try:
+        settings = loadSettings(args.settings)
         text = Path(args.profile).read_text()
-    except OSError as error:
+    except (OSError, ValueError) as error:
         print(f"Cannot read profile: {error}", file=sys.stderr)
         return 2
-    failures = check(text)
+    failures = check(text, settings)
     if failures:
         for failure in failures:
             print(failure, file=sys.stderr)

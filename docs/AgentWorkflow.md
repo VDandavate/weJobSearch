@@ -138,13 +138,13 @@ when it refuses; results are JSON on stdout unless noted.
 - `locateApplication.py [--settings <path>] <applicationId>` — JSON with `kind`
   (`new`/`existing`/…), `path`, `worktree`
 - `claimGroundingCheck.py <draft> <source> [<source> …]`
-- `structuredAnswersHeader.py <answers.md> <posting.md> <prefs> --from <state>`
-- `checkPackage.py [--pages N] [--revision REV] <package-dir>`
+- `structuredAnswersHeader.py <answers.md> <posting.md> <prefs> --from <state> [--settings <path>]`
+- `checkPackage.py [--settings <path>] [--pages N] [--revision REV] <package-dir>`
 - `handoffWithoutCustomization.py [--commit] [--settings <path>] input.json`
 - `funnelSummary.py --run-date YYYY-MM-DD [--settings <path>]`
 - `archivePromoteGuards.py archive <applicationId>`
 - `archivePromoteGuards.py promote-check <applicationId> [--proposed-rev REV]`
-- `roleProfileCitationChecker.py <role-profile.md>`
+- `roleProfileCitationChecker.py <role-profile.md> [--settings <path>]`
 - `resolveBaseline.py [--settings <path>]`
 - `createProfile.py [--settings <path>] {start,resume,checkpoint,rebase,publish} …` (see its `--help`)
 

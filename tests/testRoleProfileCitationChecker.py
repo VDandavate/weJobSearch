@@ -23,11 +23,15 @@ class RoleProfileCitationTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
 
-    def check(self, text):
+    def check(self, text, settingsText=None):
         target = self.root / "role-profile.md"
         target.write_text(text)
-        return subprocess.run([sys.executable, str(script), str(target)],
-                              capture_output=True, text=True)
+        args = [sys.executable, str(script), str(target)]
+        if settingsText is not None:
+            settingsPath = self.root / "settings.yaml"
+            settingsPath.write_text(settingsText, encoding="utf-8")
+            args += ["--settings", str(settingsPath)]
+        return subprocess.run(args, capture_output=True, text=True)
 
     def testCompleteProfilePasses(self):
         result = self.check(COMPLETE)
@@ -46,6 +50,16 @@ class RoleProfileCitationTests(unittest.TestCase):
     def testUnparseableDateFails(self):
         result = self.check(COMPLETE.replace("December 2026", "sometime soon"))
         self.assertNotEqual(result.returncode, 0)
+
+    def testSyntheticMonthNamesAcceptedAndDefaultsRejected(self):
+        settingsText = (
+            "fullMonthNames: [Enero, Febrero, Marzo, Abril, Mayo, Junio, "
+            "Julio, Agosto, Septiembre, Octubre, Noviembre, Diciembre]\n")
+        spanish = COMPLETE.replace("December 2026", "Diciembre 2026")
+        result = self.check(spanish, settingsText=settingsText)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rejected = self.check(COMPLETE, settingsText=settingsText)
+        self.assertNotEqual(rejected.returncode, 0)
 
     def testNoSectionsFails(self):
         result = self.check("# Just a title\nSome text.\n")

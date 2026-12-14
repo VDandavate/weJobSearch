@@ -105,6 +105,33 @@ class FunnelSummaryTests(unittest.TestCase):
         self.assertEqual(out["countsByFit"], {"80%": 1, "Unknown": 1})
         self.assertEqual([row["employer"] for row in out["manualReview"]], ["Globex"])
 
+    def testSyntheticOverdueDaysAndLiveWords(self):
+        self.writeTrackerAt("docs/tracker.md", """# Tracker
+
+| Company | Title | ReqId | State | Updated | Sent | Score |
+| --- | --- | --- | --- | --- | --- | --- |
+| Globex | PMO | R-2 | Waiting | 2026-12-01 | NotSent | Unknown |
+| Acme | PM | R-1 | Paused | 2026-01-01 | NotSent | 80% |
+""")
+        settings = self.root / "settings.yaml"
+        settings.write_text(
+            "trackerPath: docs/tracker.md\n"
+            "employerColumn: Company\n"
+            "roleColumn: Title\n"
+            "requisitionColumn: ReqId\n"
+            "statusColumn: State\n"
+            "lastUpdatedColumn: Updated\n"
+            "fitColumn: Score\n"
+            "appliedStatusPrefix: Done\n"
+            "leadStatus: Waiting\n"
+            "liveStatusWords: [Waiting, Done]\n"
+            "unverifiedWord: Unknown\n"
+            "overdueDays: 5\n")
+        result = self.summarize(settings=settings)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = json.loads(result.stdout)
+        self.assertEqual([row["employer"] for row in out["overdue"]], ["Globex"])
+
     def testMissingStatusColumnStopsNamingIt(self):
         self.writeTrackerAt("docs/tracker.md", """# Tracker
 

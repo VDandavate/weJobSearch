@@ -1,8 +1,9 @@
 """Read-only funnel summary generated from the tracker on data-main.
 
-Counts by status stem (text before any parenthetical) and Fit, overdue live
-rows (Lead/Applied at least 45 days before --run-date), and the manual-review
-list (Lead rows with Fit Unverified). Writes and commits nothing.
+Counts by status stem (text before any parenthetical) and Fit, overdue rows
+(settings live statuses at least overdueDays before --run-date), and the
+needs-your-check list (lead-status rows with the unverified fit word).
+Writes and commits nothing.
 """
 
 import argparse
@@ -45,7 +46,8 @@ def summarize(rows, runDate, settings=None):
                    "lastUpdated": row.get(settings["lastUpdatedColumn"]),
                    "fit": fit}
         updated = parseDate(row.get(settings["lastUpdatedColumn"]) or "")
-        if stem in ("Lead", "Applied") and updated and (runDate - updated).days >= 45:
+        if (stem in settings["liveStatusWords"] and updated
+                and (runDate - updated).days >= settings["overdueDays"]):
             overdue.append(summary)
         if stem == settings["leadStatus"] and fit == settings["unverifiedWord"]:
             manualReview.append(summary)

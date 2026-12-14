@@ -14,15 +14,19 @@ import re
 import sys
 from pathlib import Path
 
+from seekerSettings import loadSettings
 from structuredPreferencesFitFilter import parsePrefs
 
 STATES = ("prepared", "confirmed", "reusable")
-SALARY_LINE = re.compile(r"salary|compensation|base pay", re.IGNORECASE)
-AMOUNT = re.compile(r"\$?\s*(\d[\d,]*(?:\.\d+)?)")
 
 
-def amountsIn(text):
-    return {float(match.replace(",", "")) for match in AMOUNT.findall(text)}
+def amountsIn(text, settings=None):
+    settings = loadSettings() if settings is None else settings
+    symbol = settings["moneySymbol"]
+    amount = re.compile(
+        rf"{re.escape(symbol)}\s*(\d[\d,]*(?:\.\d+)?)" if symbol
+        else r"(\d[\d,]*(?:\.\d+)?)")
+    return {float(match.replace(",", "")) for match in amount.findall(text)}
 
 
 def loadPrefs(path):
@@ -35,7 +39,11 @@ def loadPrefs(path):
     return parsePrefs(text)
 
 
-def validate(answersText, postingText, prefs, fromState):
+def validate(answersText, postingText, prefs, fromState, settings=None):
+    settings = loadSettings() if settings is None else settings
+    salaryPattern = re.compile(
+        "|".join(re.escape(word) for word in settings["salaryLineWords"]),
+        re.IGNORECASE)
     lines = answersText.splitlines()
     header = {}
     for line in lines[:10]:
@@ -57,17 +65,18 @@ def validate(answersText, postingText, prefs, fromState):
             f"state transition {fromState} -> {header['State']} refused: "
             f"expected exactly {expected}")
 
-    allowed = amountsIn(postingText)
+    allowed = amountsIn(postingText, settings)
     for field in ("compensationFloor", "compensationTarget"):
         value = prefs.get(field)
         if isinstance(value, (int, float)):
             allowed.add(float(value))
+    moneySymbol = settings["moneySymbol"]
     for line in lines:
-        if SALARY_LINE.search(line) or "$" in line:
-            for amount in sorted(amountsIn(line)):
+        if salaryPattern.search(line) or (moneySymbol and moneySymbol in line):
+            for amount in sorted(amountsIn(line, settings)):
                 if amount not in allowed:
                     raise ValueError(
-                        f"ungrounded salary figure {int(amount)} in line: {line.strip()}")
+                        f"ungrounded figure {int(amount)} in line: {line.strip()}")
     return header
 
 
@@ -78,11 +87,13 @@ def main():
     parser.add_argument("prefs")
     parser.add_argument("--from", dest="fromState", required=True,
                         help="current state the owner is promoting from")
+    parser.add_argument("--settings", help="path to seeker settings file (default: today's values)")
     args = parser.parse_args()
     try:
+        settings = loadSettings(args.settings)
         header = validate(Path(args.answers).read_text(),
                           Path(args.posting).read_text(),
-                          loadPrefs(args.prefs), args.fromState)
+                          loadPrefs(args.prefs), args.fromState, settings)
     except (OSError, ValueError) as error:
         print(f"Invalid answers file: {error}", file=sys.stderr)
         return 2
