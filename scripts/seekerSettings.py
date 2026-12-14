@@ -148,6 +148,10 @@ def convert(key, value):
     if not isinstance(value, list) or not value or any(
             not isinstance(item, str) or item == "" for item in value):
         raise ValueError(f"settings key {key!r} must be a non-empty list of texts")
+    if any('"' in item for item in value):
+        raise ValueError(
+            f"settings key {key!r} has an entry with an unbalanced quote "
+            "(quoted commas are not supported in inline lists)")
     folded = [item.casefold() for item in value]
     if len(set(folded)) != len(folded):
         raise ValueError(f"settings key {key!r} has duplicate entries")
@@ -179,7 +183,7 @@ def validateSettings(raw):
         value = settings[key]
         if value.startswith("/") or ".." in value.split("/"):
             raise ValueError(f"settings key {key!r} must be a relative path inside the documents repo")
-    if "/" in settings["profileFileName"]:
+    if "/" in settings["profileFileName"] or settings["profileFileName"] in (".", ".."):
         raise ValueError("settings key 'profileFileName' must be a single file name")
     seen = {}
     for key in columnKeys:
@@ -199,7 +203,7 @@ def loadSettings(path=None):
     if path is None:
         return validateSettings({})
     try:
-        with open(path, encoding="utf-8") as handle:
+        with open(path, encoding="utf-8-sig") as handle:
             text = handle.read()
     except OSError as error:
         raise ValueError(f"settings file not found or unreadable: {path}") from error

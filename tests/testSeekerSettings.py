@@ -114,6 +114,9 @@ class SeekerSettingsTests(unittest.TestCase):
             ("trackerPath: ../outside.md\n", "trackerPath"),
             ("trackerPath: /abs/path.md\n", "trackerPath"),
             ("profileFileName: sub/Name.md\n", "profileFileName"),
+            ("profileFileName: ..\n", "profileFileName"),
+            ("profileFileName: .\n", "profileFileName"),
+            ('salaryLineWords: ["base, pay", salary]\n', "salaryLineWords"),
             ("roleBold: yes\n", "roleBold"),
             ("liveStatusWords: []\n", "liveStatusWords"),
         ]
@@ -122,6 +125,11 @@ class SeekerSettingsTests(unittest.TestCase):
                 with self.assertRaises(ValueError) as caught:
                     self.load(text)
                 self.assertIn(needle, str(caught.exception))
+
+    def testBomPrefixedFileLoads(self):
+        path = self.root / "settings.yaml"
+        path.write_bytes(b"\xef\xbb\xbf" + "overdueDays: 9\n".encode("utf-8"))
+        self.assertEqual(seekerSettings.loadSettings(str(path))["overdueDays"], 9)
 
     def testColourNormalizedUpperCase(self):
         loaded = self.load("roleColourHex: 1a425b\n")
