@@ -97,6 +97,7 @@ New friends (grafted clean, from behavior descriptions):
 
 | Script | Job |
 |---|---|
+| `seekerSettings.py` | Shared per-seeker settings reader (paths, tracker words, look, counts, date/money words); `--settings` is optional on most scripts, defaults otherwise |
 | `trackerPrecheck.py` | Requisition-identity dedup against the tracker |
 | `structuredPreferencesFitFilter.py` | Prefs-driven fit groups; salary stays soft |
 | `storedMatchRecord.py` | Recountable match %, verdict, Fit value |
