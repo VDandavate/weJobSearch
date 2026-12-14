@@ -8,11 +8,11 @@ import unittest
 repository = Path(__file__).resolve().parents[1]
 script = repository / "scripts" / "structuredAnswersHeader.py"
 
-PREFS = {"compensationFloor": 220000, "compensationTarget": 240000}
-POSTING = "Base salary range $230,000 - $260,000 depending on experience.\n"
+PREFS = {"compensationFloor": 100000, "compensationTarget": 120000}
+POSTING = "Base salary range $110,000 - $130,000 depending on experience.\n"
 
 
-def answers(state="confirmed", salary="$240,000", date="2026-12-13"):
+def answers(state="confirmed", salary="$120,000", date="2026-12-13"):
     return (f"State: {state}\nState date: {date}\n\n"
             f"Question: Expected base salary?\nAnswer: {salary} base.\n")
 
@@ -59,12 +59,12 @@ class StructuredAnswersHeaderTests(unittest.TestCase):
         self.assertIn("999000", result.stderr.replace(",", ""))
 
     def testSyntheticSalaryWordAndMoneySymbol(self):
-        posting = "Vergütung bis £260,000 je nach Erfahrung.\n"
+        posting = "Vergütung bis £130,000 je nach Erfahrung.\n"
         settingsText = (
             "salaryLineWords: [Vergütung]\n"
             "moneySymbol: £\n")
         grounded = self.validate(
-            "State: confirmed\nState date: 2026-12-13\n\nVergütung: £240,000.\n",
+            "State: confirmed\nState date: 2026-12-13\n\nVergütung: £120,000.\n",
             "prepared", settingsText=settingsText, postingText=posting)
         self.assertEqual(grounded.returncode, 0, grounded.stderr)
         invented = self.validate(
@@ -80,11 +80,11 @@ class StructuredAnswersHeaderTests(unittest.TestCase):
         invented = self.validate(
             "State: confirmed\nState date: 2026-12-13\n\nVergütung: £999,000.\n",
             "prepared", settingsText=settingsText,
-            postingText="Vergütung bis £260,000.\n")
+            postingText="Vergütung bis £130,000.\n")
         self.assertNotEqual(invented.returncode, 0)
 
     def testMissingStateDateRefuses(self):
-        text = "State: confirmed\n\nAnswer: $240,000 base.\n"
+        text = "State: confirmed\n\nAnswer: $120,000 base.\n"
         result = self.validate(text, "prepared")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("State date", result.stderr)

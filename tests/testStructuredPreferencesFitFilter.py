@@ -8,8 +8,8 @@ import unittest
 repository = Path(__file__).resolve().parents[1]
 script = repository / "scripts" / "structuredPreferencesFitFilter.py"
 
-PREFS = """compensationFloor: 220000
-compensationTarget: 240000
+PREFS = """compensationFloor: 100000
+compensationTarget: 120000
 clearanceHeld: none
 allowedLocationTypes: [remote, hybrid]
 maxDistanceMiles: 25
@@ -98,7 +98,7 @@ class FitFilterTests(unittest.TestCase):
         self.assertEqual(out[0]["band"], "eligible")
 
     def testBelowFloorSalaryManualReviewsNeverRejects(self):
-        out = self.bands([facts(salaryMax=180000)])
+        out = self.bands([facts(salaryMax=50000)])
         self.assertEqual(out[0]["band"], "manualReview")
         self.assertTrue(any("salary" in r.lower() for r in out[0]["reasons"]))
 
