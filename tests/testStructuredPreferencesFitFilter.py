@@ -52,13 +52,27 @@ class FitFilterTests(unittest.TestCase):
         out = self.bands([facts()])
         self.assertEqual(out[0]["band"], "eligible")
 
-    def testClearanceAboveHeldRejects(self):
+    def testClearanceAboveHeldRejectsByDefault(self):
         out = self.bands([facts(clearanceRequired="interim")])
         self.assertEqual(out[0]["band"], "rejected")
         self.assertTrue(any("clearance" in r for r in out[0]["reasons"]))
 
+    def testClearanceAboveHeldSoftManualReviews(self):
+        prefs = PREFS.replace("clearanceHeld: none\n",
+                              "clearanceHeld: none\nclearanceTreatment: soft\n")
+        out = self.bands([facts(clearanceRequired="interim")], prefs)
+        self.assertEqual(out[0]["band"], "manualReview")
+        self.assertTrue(any("clearance" in r for r in out[0]["reasons"]))
+
+    def testMalformedClearanceTreatmentRefusesNamingIt(self):
+        prefs = PREFS.replace("clearanceHeld: none\n",
+                              "clearanceHeld: none\nclearanceTreatment: sometimes\n")
+        result = self.evaluate([facts()], prefs)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("clearanceTreatment", result.stderr)
+
     def testRejectedWinsOverManualReviewWithBothReasons(self):
-        out = self.bands([facts(clearanceRequired="active", locationType=None)])
+        out = self.bands([facts(clearanceRequired="active", locationType="onsite", distanceMiles=10)])
         self.assertEqual(out[0]["band"], "rejected")
         self.assertTrue(any("clearance" in r for r in out[0]["reasons"]))
         self.assertTrue(any("locationType" in r for r in out[0]["reasons"]))

@@ -54,7 +54,10 @@ Evaluate agent-extracted posting facts against `userProfile/jobPreferences.yaml`
 (owner-edited only; scripts never write it). Groups: turned down,
 needs your check, or eligible (turned down wins; reasons listed).
 **Salary is soft:** below-floor or unknown salary routes to needs
-your check, never rejects.
+your check, never rejects. **Clearance follows the preferences
+file:** `clearanceTreatment: soft` routes a required clearance
+above the one held to needs your check; `hard` (the default when
+the setting is absent) rules it out.
 
 ### 3. Stored match — `storedMatchRecord.py`
 

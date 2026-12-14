@@ -14,7 +14,9 @@ instead. If it is not there either, stop and ask — do not improvise rules.
   explicitly confirmed is needed — above all the documents repo —
   stop and ask. Never guess from old folder names or earlier
   tentative suggestions. Engine and documents are separate repos; the
-  documents repo path is the owner's to name.
+  documents repo path is the owner's to name. Check
+  `privateDocs/localPaths.md` (local-only, gitignored) before asking;
+  if it is missing or stale, ask, then record the confirmed path there.
 - **No outside foundation:** behavior lives in `scripts/` and `docs/` here.
   Do not use, refer to, or depend on any external old copy or earlier
   workspace as a location or authority — no code, no

@@ -3,8 +3,10 @@
 Reads jobPreferences.yaml (owner-approved edits only; this script never
 writes it) and a JSON array of posting-fact objects, and emits band + reasons
 per candidate as JSON on stdout. Salary is a soft signal: below-floor or
-unknown salary never rejects. Rejected wins over manualReview; both reason
-sets are listed.
+unknown salary never rejects. Clearance above the clearance held follows
+the prefs clearanceTreatment setting (soft routes to manualReview for
+owner check; hard, the default when unset, rejects). Rejected wins over
+manualReview; both reason sets are listed.
 """
 
 import argparse
@@ -71,6 +73,9 @@ def validatePrefs(prefs):
     prefs.setdefault("maxDistanceMiles", None)
     prefs.setdefault("staffingExcluded", False)
     prefs.setdefault("customRules", [])
+    prefs.setdefault("clearanceTreatment", "hard")
+    if prefs["clearanceTreatment"] not in ("soft", "hard"):
+        raise ValueError("prefs field 'clearanceTreatment' must be soft|hard")
     return prefs
 
 
@@ -84,7 +89,11 @@ def evaluate(facts, prefs):
     elif required not in CLEARANCE_LEVELS:
         raise ValueError(f"facts clearanceRequired must be none|interim|active or null, got {required!r}")
     elif CLEARANCE_LEVELS[required] > held:
-        rejected.append(f"clearanceRequired {required} exceeds held {prefs['clearanceHeld']}")
+        reason = f"clearanceRequired {required} exceeds held {prefs['clearanceHeld']}"
+        if prefs.get("clearanceTreatment", "hard") == "soft":
+            manual.append(f"{reason} (soft signal)")
+        else:
+            rejected.append(reason)
 
     location = facts.get("locationType")
     if location is None:

@@ -73,7 +73,10 @@ All four below are built, each with a test and a traceability-row update (G4):
 2. **Config-driven fit filtering** — salary floor, clearance, location, and
    staffing rules evaluated from a structured preferences file, stored on the
    record. (G3) Built: `scripts/structuredPreferencesFitFilter.py`; salary is
-   a soft signal (needs your check), never a hard rejection.
+   a soft signal (needs your check), never a hard rejection. Clearance
+   treatment (soft/hard, default hard) is a per-seeker preference in the
+   structured preferences file (PreferencesHarmonizationSpec, owner
+   decision 2026-12-14).
 3. **Stored match % / counted / uncounted / verdict numbers** on tracker or
    run records, so ranking is recountable next session. (G3)
    Built: `scripts/storedMatchRecord.py`.
