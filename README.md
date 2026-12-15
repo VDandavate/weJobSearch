@@ -13,7 +13,7 @@ big, too small, or too weirdly titled for this fence-sitting little repo.
 
 This repository is the **engine**: scripts and workflow only, no personal
 data, ever. Your profile, tracker, applications, and approved resumes live
-in a separate, private documents repo (this owner's is named Resume and Docs) — code and data
+in a separate, private documents repo (at a path local to each owner) — code and data
 keep to their own sides of the fence, like well-trained houseplants.
 Scripts run from inside that documents repo, where your letters, lists, and
 late-night shortlists belong.

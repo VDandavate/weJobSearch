@@ -22,9 +22,9 @@ a goal below, the goal wins until the owner amends this file first.
   against G1–G3 or it does not ship.
 - **G5 — Code and data in independent repos.** The engine repo (this repo,
   weJobSearch) holds tooling code only — no personal data in scripts, tests,
-  or commits. The documents repo (a separate private repo; this owner's
-  is named Resume and Docs)
-  holds profile, tracker, applications, and approved resumes. Scripts run
+  or commits. The documents repo (a separate private repo, at a path
+  local to each owner) holds profile, tracker, applications, and
+  approved resumes. Scripts run
   from inside the documents-repo working tree. The script allowlist grows only
   per-spec, each addition with a traceability-row update.
 
@@ -55,7 +55,7 @@ local files).
 | G3 | Already-applied check by requisition, fit filter, stored match %, customization verdict, needs-your-check | `scripts/trackerPrecheck.py`, `scripts/structuredPreferencesFitFilter.py`, `scripts/storedMatchRecord.py`, `scripts/funnelSummary.py`; tracker in the documents repo (`userProfile/JobApplicationTracker.md`); tracker columns/status/fit words from seeker settings (PerSeekerSettingsSpec Unit 2) | `docs/AgentWorkflow.md` steps 1–3, 9; tracker on `main` is authoritative |
 | G3 | Answers + JD captures linked from the tracker | `userProfile/answers/`, `userProfile/jobDescriptions/` in the documents repo; `scripts/structuredAnswersHeader.py`, `scripts/jdCaptureWriter.py` | Workflow steps 2, 4, 6 |
 | G4 | Small script allowlist, one test command | `scripts/` (15 scripts: 4 keepers, 10 grafts, `scripts/seekerSettings.py`; allowlist grows per spec), `tests/`; worked example `docs/jobSearchSettings.example.yaml` (PerSeekerSettingsSpec Units 1–3 and 5) | `python3 -m unittest discover -s tests`; `tests/testSeekerSettings.py`; buried-literal audit `tests/testSeekerSettingsAudit.py` (PerSeekerSettingsSpec Unit 4) |
-| G5 | Engine/documents repo separation | This repo = code only; documents repo separate (this owner's is named Resume and Docs) | Owner review; no personal data in engine repo |
+| G5 | Engine/documents repo separation | This repo = code only; documents repo separate (at a path local to each owner) | Owner review; no personal data in engine repo |
 
 ## Graft origin
 
