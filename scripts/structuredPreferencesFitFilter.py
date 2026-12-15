@@ -72,7 +72,6 @@ def validatePrefs(prefs):
     prefs.setdefault("compensationTarget", None)
     prefs.setdefault("maxDistanceMiles", None)
     prefs.setdefault("staffingExcluded", False)
-    prefs.setdefault("customRules", [])
     prefs.setdefault("clearanceTreatment", "hard")
     if prefs["clearanceTreatment"] not in ("soft", "hard"):
         raise ValueError("prefs field 'clearanceTreatment' must be soft|hard")

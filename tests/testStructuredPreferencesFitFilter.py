@@ -14,8 +14,6 @@ clearanceHeld: none
 allowedLocationTypes: [remote, hybrid]
 maxDistanceMiles: 25
 staffingExcluded: true
-customRules:
-  - no-clearance-sponsorship
 """
 
 
