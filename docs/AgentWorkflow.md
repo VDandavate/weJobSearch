@@ -64,11 +64,38 @@ the setting is absent) rules it out.
 Supply counted/uncounted requirements, must-haves in posting order, and any
 headline mismatch. The script recounts match % (nearest 5), applies the
 customization verdict (top-3 must-haves or headline mismatch), and emits the
-Fit cell value. Store records in the run note
-(`userProfile/searchNotes/<date>-<runId>.md`). The tracker Fit cell changes
-only via owner-approved tracker edits. By hand in that same run note, add
-three lines: which sources were checked, which ones failed, and how many
-brand-new jobs each source gave first. No script writes this note.
+Fit cell value. The tracker Fit cell changes
+only via owner-approved tracker edits.
+
+**No run note.** A search run saves nothing by itself, and no search
+result is committed. Only owner-approved actions are saved: tracker
+rows for applied, passed, or lead decisions, with the reason in the
+row. Match evidence for a job with no action lives only in the
+presented table below until an action saves it.
+
+**Presenting a search run (every run, without being reminded).** After
+steps 1–3, present one table with the baseline tracker columns, in
+this order and with these names (from `seekerSettings.py`:
+`employerColumn`, `roleColumn`, `requisitionColumn`, `statusColumn`,
+`lastUpdatedColumn`, `fitColumn`; defaults:
+Employer | Role | Requisition | Status | Last updated | Fit):
+
+- One row per verified-live kept job, highest Fit first.
+- Role links to the posting.
+- Status says the plain outcome: new and passes the fit check, or new
+  and needs your check, with the reason.
+- Last updated is the run date. Fit is the stored match % (for example
+  `75%`), or `Unverified` when unscored.
+- Sent is not shown: nothing has been sent for a new job, so the cell
+  would read `None` on every row. Sent lives only in the tracker,
+  filled when a submission happens. (By default the shown word for
+  nothing sent is `None`, not `No`.)
+
+Under the table, short lists only — no paragraphs, and no
+working-detail lines (sources checked or failed, counts per source,
+and new names not verified live are agent-side only, not shown to
+the owner): already applied, so removed; possible earlier application
+(needs your check); already in the tracker.
 
 ### 4. JD capture — `jdCaptureWriter.py`
 

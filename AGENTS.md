@@ -7,9 +7,18 @@ read the missing file from the first (primary) checkout's `privateDocs/`
 instead. If it is not there either, stop and ask — do not improvise rules.
 
 - **Goal alignment:** every change traces to a numbered goal (G1–G5) and
-  says so in its commit message (`goals: G<n>`); update traceability in the
-  same commit. No goal, no build. Simplicity/accessibility is the top
-  priority and wins ties (see GOALS.md).
+  says so in its commit message (`goals: G<n>`). No goal, no build.
+  Simplicity/accessibility is the top priority and wins ties (see
+  GOALS.md).
+- **GOALS.md changes only when goals change:** `privateDocs/GOALS.md`
+  is a high-level goals document. Never edit it for implementation
+  details — where numbers are shown, file layout, workflow mechanics,
+  or a presentation change are not goals changes, even when a goal
+  traces the work. Edit it only for a goals amendment (a goal added,
+  changed, or removed, with the traceability table updated then), as
+  its own commit per GOALS.md "Amending this baseline". If a change
+  seems to need a GOALS.md edit and no goal itself is changing, stop
+  and ask instead of editing it.
 - **Ask, don't assume locations:** if a location the owner has not
   explicitly confirmed is needed — above all the documents repo —
   stop and ask. Never guess from old folder names or earlier
