@@ -97,6 +97,33 @@ and new names not verified live are agent-side only, not shown to
 the owner): already applied, so removed; possible earlier application
 (needs your check); already in the tracker.
 
+Then one layer line per kept job, in Fit order, short form:
+`Required x/y · Preferred x/y · Core central gaps: <short> ·
+Holistic: strong/middle/weak — <one-line reason> · Your rules:
+meets / needs your check — <reason>`.
+
+Layer words, fixed every run:
+
+- Documented: the item is evidenced in an approved source (baseline
+  resume text, career narrative, search profile, approved reusable
+  answers); the source is named beside the item in the assessment
+  (step 5). Partial: adjacent or transferable evidence only — named
+  as partial, never counted. Owner-stated experience not yet in an
+  approved source is marked owner-stated, never counted, and shown
+  only as a separate scenario.
+- Items come from the posting's own required and preferred bullets
+  first; core duties not in those bullets are listed separately and
+  never double-counted. Fit stays the script's blended %; the layers
+  explain it and never replace it in the table.
+- Holistic is the whole-role judgment: strong, middle, or weak,
+  counting transferable evidence and weighing central duties (the
+  summary's main asks) above preferred extras. One line, reason
+  named. Never write bare "Pass": say meets your rules, drop this
+  job, or tracker Passed with its reason — three different things.
+- Score each posting standalone. Other postings and tracker rows are
+  used only for the already-applied check, never as scoring evidence
+  or precedent.
+
 ### 4. JD capture — `jdCaptureWriter.py`
 
 Capture the posting with the pinned header (organization, title, source URL,
@@ -113,6 +140,24 @@ Always locate before creating. One application = one camelCase slug
 (e.g. `acmeDirector`), one branch, package at
 `userProfile/applications/<applicationId>/`. Competing matches stop for
 owner reconciliation.
+
+Every pursued application gets a three-layer `assessment.md`: inside
+the package for tailored applications, else beside the job capture at
+`userProfile/jobDescriptions/<applicationId>.assessment.md`. Fixed
+sections:
+
+- Header: employer, title, requisition, and resume used (`master@<rev>`
+  or the package `<applicationId>`; the final PDF sha is recorded with
+  `Sent` in the tracker, step 9).
+- 1 Evidence coverage: required bullets, then preferred bullets, then
+  core-only central gaps; each item documented, partial, or not
+  documented, with a source pointer to an approved source. Partial
+  and owner-stated items are never counted (step 3 words).
+- 2 Holistic fit: strong, middle, or weak, with reasons; central
+  duties first, transferable evidence named as transferable.
+- 3 Your rules: meets or needs your check for level, place, pay, and
+  clearance, kept separate from fit.
+- 4 Recommendation, main gaps, and owner clarifications with dates.
 
 ### 6. Draft, then ground every claim — `claimGroundingCheck.py`
 
@@ -142,7 +187,10 @@ staged, diff shown, commit only with `--commit` after owner approval;
 ### 9. Tracker truth
 
 One owner-approved tracker commit on `main` per status report: status +
-date + source parenthetical, earlier stages preserved in wording. `Sent` =
+date + source parenthetical, earlier stages preserved in wording. The
+reason carries the one-line layer summary from step 3 (holistic
+judgment plus central gap or rules reason), so the row stays readable
+without reopening chat. `Sent` =
 `master@<rev>` / `<applicationId>@<pdf-sha12>` / `None` / `Unverified`.
 Re-verify the posting is live before any submission. `funnelSummary.py`
 (`--run-date YYYY-MM-DD`) gives read-only counts, overdue follow-ups,
