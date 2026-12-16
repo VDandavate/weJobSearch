@@ -48,3 +48,12 @@ instead. If it is not there either, stop and ask — do not improvise rules.
   answers short and simple — no blobs.
 - **Gates:** none defined yet. Do not invent gate commands; the approved
   spec names them.
+- **Running searches and assessments (not building the engine):** before
+  assessing any posting or running any search in a session that starts in
+  this repo, read `docs/AgentWorkflow.md` in full first and follow it
+  without being reminded — tracker-first, fit filter, stored match, then
+  the step-3 table and layer lines in that order. Run scripts from inside
+  the documents repo (path in `privateDocs/localPaths.md`); never present
+  a prose report instead of the table, never present a draft that has not
+  passed `scripts/checkPackage.py`, and never save or commit search
+  results (only owner-approved tracker actions are saved).
