@@ -74,8 +74,9 @@ class StoredMatchRecordTests(unittest.TestCase):
 
     def assertRefuses(self, rows, needle):
         result = self.evaluate(rows)
-        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, "")
+        self.assertNotIn("Traceback", result.stderr)
         self.assertIn(needle, result.stderr)
 
     def testMarriottShapeRequiredOnlyFitAndLegacy(self):
@@ -162,6 +163,17 @@ class StoredMatchRecordTests(unittest.TestCase):
         out = self.records([rows])[0]
         self.assertEqual(out["requiredPct"], 65)
 
+    def testNearestFiveTiesAtRealisticCounts(self):
+        for countedCount, totalCount in ((23, 40), (46, 80)):
+            rows = posting(
+                items=[item(f"r{i}") for i in range(countedCount)] +
+                [item(f"n{i}", status="notEvidenced", evidence="none")
+                 for i in range(totalCount - countedCount)],
+                mustHavesOrdered=["r0", "r1", "r2"])
+            with self.subTest(counted=countedCount, total=totalCount):
+                out = self.records([rows])[0]
+                self.assertEqual(out["requiredPct"], 60)
+
     def testRefusalMatrix(self):
         future = (datetime.date.today() +
                   datetime.timedelta(days=30)).isoformat()
@@ -234,6 +246,13 @@ class StoredMatchRecordTests(unittest.TestCase):
             (mutated(lambda r: r["items"][0].pop("evidence")), "evidence"),
             (mutated(lambda r: r.pop("employer")), "employer"),
             (mutated(lambda r: r.update(title=7)), "title"),
+            (mutated(lambda r: r.update(employer="   ")), "employer"),
+            (mutated(lambda r: r.update(title="")), "title"),
+            (mutated(lambda r: r.update(
+                headlineMismatch=True, headlineMismatchReason="  ")),
+             "headlineMismatchReason"),
+            (mutated(lambda r: r.update(mustHavesOrdered=[])),
+             "mustHavesOrdered"),
         ]
         for rows, needle in cases:
             with self.subTest(needle=needle):

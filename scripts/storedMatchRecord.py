@@ -13,7 +13,7 @@ and never echoes confirmation fields to stdout.
 import argparse
 import datetime
 import json
-import math
+import os
 import sys
 
 from seekerSettings import loadSettings
@@ -33,7 +33,8 @@ CONFIRMATION_FIELDS = ("confirmationDate", "confirmationSource",
 def _nearestFive(counted, total):
     if total == 0:
         return None
-    return int(math.floor((counted / total * 100) / 5 + 0.5) * 5)
+    # Exact integer arithmetic: binary floats misround ties like 23/40.
+    return ((40 * counted + total) // (2 * total)) * 5
 
 
 def _validateItem(item):
@@ -93,39 +94,49 @@ def evaluate(posting, settings=None):
             raise ValueError(f"posting field '{legacy}' is the retired "
                              f"list shape; supply 'items' objects instead")
     for field in ("employer", "title"):
-        if not isinstance(posting.get(field), str):
-            raise ValueError(f"posting field '{field}' must be a string")
+        if not isinstance(posting.get(field), str) \
+                or not posting[field].strip():
+            raise ValueError(f"posting field '{field}' must be a "
+                             f"non-empty string")
     mismatch = posting.get("headlineMismatch")
     if not isinstance(mismatch, bool):
         raise ValueError("posting field 'headlineMismatch' must be a boolean")
     if not isinstance(posting.get("headlineMismatchReason"), str):
         raise ValueError("posting field 'headlineMismatchReason' must be "
                          "a string")
-    must_haves = posting.get("mustHavesOrdered")
-    if (not isinstance(must_haves, list)
-            or not all(isinstance(text, str) for text in must_haves)):
+    if mismatch and not posting["headlineMismatchReason"].strip():
+        raise ValueError("posting field 'headlineMismatchReason' must be "
+                         "non-empty when headlineMismatch is true")
+    mustHaves = posting.get("mustHavesOrdered")
+    if (not isinstance(mustHaves, list)
+            or not all(isinstance(text, str) for text in mustHaves)):
         raise ValueError("posting field 'mustHavesOrdered' must be a list "
                          "of strings")
-    if len(set(must_haves)) != len(must_haves):
-        duplicate = next(text for text in must_haves
-                         if must_haves.count(text) > 1)
-        raise ValueError(f"mustHavesOrdered duplicates item {duplicate!r}")
+    seenMustHaves = set()
+    for text in mustHaves:
+        if text in seenMustHaves:
+            raise ValueError(f"mustHavesOrdered duplicates item {text!r}")
+        seenMustHaves.add(text)
     rawItems = posting.get("items")
     if not isinstance(rawItems, list):
         raise ValueError("posting field 'items' must be a list")
     items = [_validateItem(item) for item in rawItems]
-    texts = [item["text"] for item in items]
-    if len(set(texts)) != len(texts):
-        duplicate = next(text for text in texts if texts.count(text) > 1)
-        raise ValueError(f"duplicate item text {duplicate!r} in items")
-    by_text = {item["text"]: item for item in items}
-    for must_have in must_haves:
-        if must_have not in by_text:
-            raise ValueError(f"mustHavesOrdered item {must_have!r} is absent "
+    seenTexts = set()
+    for item in items:
+        if item["text"] in seenTexts:
+            raise ValueError(f"duplicate item text {item['text']!r} in items")
+        seenTexts.add(item["text"])
+    byText = {item["text"]: item for item in items}
+    for mustHave in mustHaves:
+        if mustHave not in byText:
+            raise ValueError(f"mustHavesOrdered item {mustHave!r} is absent "
                              f"from items")
-        if by_text[must_have]["kind"] != "required":
-            raise ValueError(f"mustHavesOrdered item {must_have!r} must be "
+        if byText[mustHave]["kind"] != "required":
+            raise ValueError(f"mustHavesOrdered item {mustHave!r} must be "
                              f"kind 'required'")
+    if not mustHaves and any(item["kind"] == "required" for item in items):
+        raise ValueError("posting field 'mustHavesOrdered' must be "
+                         "non-empty when required items exist")
 
     def counted(kind):
         return sum(1 for item in items
@@ -138,14 +149,14 @@ def evaluate(posting, settings=None):
     requiredCounted = counted("required")
     requiredPct = _nearestFive(requiredCounted, requiredTotal)
     allCounted = sum(1 for item in items if item["status"] == "counted")
-    topThreeGap = any(by_text[text]["status"] != "counted"
-                        for text in must_haves[:3])
+    topThreeGap = any(byText[text]["status"] != "counted"
+                        for text in mustHaves[:3])
 
     return {
         "employer": posting["employer"],
         "title": posting["title"],
         "items": items,
-        "mustHavesOrdered": list(must_haves),
+        "mustHavesOrdered": list(mustHaves),
         "requiredCounted": requiredCounted,
         "requiredTotal": requiredTotal,
         "requiredPct": requiredPct,
@@ -177,10 +188,15 @@ def main():
         if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
             raise ValueError("postings must be a JSON array of objects")
         output = [evaluate(row, settings) for row in rows]
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, RecursionError) as e:
         print(f"Invalid input: {e}", file=sys.stderr)
         return 2
-    print(json.dumps(output, indent=2))
+    try:
+        print(json.dumps(output, indent=2))
+    except BrokenPipeError:
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        return 2
     return 0
 
 
