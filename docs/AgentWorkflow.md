@@ -99,7 +99,14 @@ headline mismatch. The item list and must-have order are fixed before evidence i
 counts separately with core gaps named, reports the old blended %
 over all items as a legacy comparison figure only, applies the
 customization verdict (top-3 must-haves or headline mismatch), and
-emits the Fit cell value. The tracker Fit cell changes
+emits the Fit cell value. For ownerConfirmed items the input object
+itself carries `confirmationDate`, `confirmationSource`, and
+`confirmationWording`. When an assessment or package is created
+(step 5), save that input file in the documents repo as
+`matchRecord.json` beside the assessment — a JSON array holding the
+one posting object — before or while running the script; script
+stdout strips all confirmation fields and is not the stored record.
+The tracker Fit cell changes
 only via owner-approved tracker edits.
 
 **No run note.** A search run saves nothing by itself, and no search
@@ -163,9 +170,10 @@ does not establish.
 Layer words, fixed every run:
 
 - Documented: the item is evidenced in an approved source (baseline
-  resume text, career narrative, search profile, approved reusable
-  answers, or a recorded match record named below); the source is
-  named beside the item in the assessment (step 5). Partial:
+  resume text, career narrative, search profile, or approved reusable
+  answers); the source is named beside the item in the assessment
+  (step 5). Owner-confirmed is its own category, not documented: the
+  recorded `matchRecord.json` is its source, named in the assessment. Partial:
   adjacent or transferable evidence only — named as partial; it does
   not count toward Fit. Owner-confirmed experience counts when the
   owner confirms it and its date, source, and exact wording are
@@ -243,8 +251,9 @@ sections:
   or the package `<applicationId>`; the final PDF sha is recorded with
   `Sent` in the tracker, step 9).
 - 1 Evidence coverage: required bullets, then preferred bullets, then
-  core-only central gaps; each item documented, partial, or not
-  documented, with a source pointer to an approved source. Partial
+  core-only central gaps; each item documented, owner-confirmed,
+  partial, or not documented, with a source pointer to an approved
+  source or to `matchRecord.json` for owner-confirmed items. Partial
   items do not count toward Fit; owner-confirmed items count only
   when recorded in `matchRecord.json` beside the assessment, with
   date and source in the assessment and exact wording in that file

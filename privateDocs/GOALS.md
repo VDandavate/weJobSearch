@@ -77,7 +77,7 @@ All four below are built, each with a test and a traceability-row update (G4):
    treatment (soft/hard, default hard) is a per-seeker preference in the
    structured preferences file (PreferencesHarmonizationSpec, owner
    decision 2026-12-14).
-3. **Stored match % / counted / uncounted / verdict numbers** on tracker or
+3. **Stored required-only match % / tagged items / verdict numbers** on tracker or
    run records, so ranking is recountable next session. (G3)
    Built: `scripts/storedMatchRecord.py` — required-only Fit % from
    tagged items (kind, status, evidence), preferred/core reported
