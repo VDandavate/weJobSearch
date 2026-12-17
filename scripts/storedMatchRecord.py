@@ -192,7 +192,7 @@ def main():
         print(f"Invalid input: {e}", file=sys.stderr)
         return 2
     try:
-        print(json.dumps(output, indent=2))
+        print(json.dumps(output, indent=2), flush=True)
     except BrokenPipeError:
         devnull = os.open(os.devnull, os.O_WRONLY)
         os.dup2(devnull, sys.stdout.fileno())

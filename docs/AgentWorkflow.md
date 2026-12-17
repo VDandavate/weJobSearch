@@ -91,10 +91,12 @@ the setting is absent) rules it out.
 
 ### 3. Stored match — `storedMatchRecord.py`
 
-Supply tagged items — each with kind (required, preferred, or core),
-status (counted, partial, or notEvidenced), and evidence (documented,
-ownerConfirmed, or none) — plus must-haves in posting order and any
-headline mismatch. The item list and must-have order are fixed before evidence is judged. The script recounts the required-only Fit %
+Supply one posting object with keys `employer`, `title`,
+`headlineMismatch`, `headlineMismatchReason`, `mustHavesOrdered`,
+and `items`, where each item has keys `text`, `kind` (required,
+preferred, or core), `status` (counted, partial, or notEvidenced),
+and `evidence` (documented, ownerConfirmed, or none) — plus
+must-haves in posting order and any headline mismatch. The item list and must-have order are fixed before evidence is judged. The script recounts the required-only Fit %
 (nearest 5) from counted required items, reports preferred and core
 counts separately with core gaps named, reports the old blended %
 over all items as a legacy comparison figure only, applies the
@@ -102,10 +104,14 @@ customization verdict (top-3 must-haves or headline mismatch), and
 emits the Fit cell value. For ownerConfirmed items the input object
 itself carries `confirmationDate`, `confirmationSource`, and
 `confirmationWording`. When an assessment or package is created
-(step 5), save that input file in the documents repo as
-`matchRecord.json` beside the assessment — a JSON array holding the
-one posting object — before or while running the script; script
-stdout strips all confirmation fields and is not the stored record.
+(step 5), the operator running the script saves that input file in
+the documents repo as `matchRecord.json` beside the assessment —
+`userProfile/applications/<applicationId>/matchRecord.json` for a
+package, else
+`userProfile/jobDescriptions/<applicationId>.matchRecord.json` —
+a JSON array holding the one posting object, before or while
+running the script; script stdout strips all confirmation fields
+and is not the stored record.
 The tracker Fit cell changes
 only via owner-approved tracker edits.
 
