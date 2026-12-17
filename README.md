@@ -36,8 +36,8 @@ late-night shortlists belong.
   identity (company + requisition), possible priors flagged, and an
   unreadable tracker labels everything **needs your check**.
 - **Fit you can argue with** — structured preferences (salary is a soft
-  signal, never a hard wall), plus recountable match percentages with
-  counted/uncounted evidence stored for next session.
+  signal, never a hard wall), plus a recountable required-only match
+  percentage with tagged per-item evidence stored for next session.
 - **Claims that trace home** — tailored text is checked against the
   approved baseline/narrative before anyone sees it. Invented metrics
   politely refuse to leave the building.
