@@ -160,18 +160,45 @@ stable alphabetical employer/title order. For each strong match, say
 briefly which outcome the role could improve and who would benefit,
 labeling the evidence explicit, inferred, or unknown.
 
-Then one layer line per kept job, in Fit order, short form:
-`Required x/y · Preferred x/y · Core central gaps: <short> ·
-Holistic: strong/middle/weak — <one-line reason> · Your rules:
-meets / needs your check — <reason> · Legacy blended (old counting, comparison only): NN%`, followed directly by the counted
-and uncounted requirement lists for that job (one line each, with why
-each uncounted item was not counted) so the owner can recount the Fit
-number without asking. The Core central gaps segment lists the full
-core gap texts, with no truncation unless there are more than five,
-then the first five plus `+N more`. When there is no legacy figure,
-that segment reads `Legacy blended (old counting, comparison
-only): none`. Distinguish a genuine gap from a fact the posting
-does not establish.
+Then, per kept job in Fit order, separate short lines (never pack two
+layer judgments into one paragraph), followed directly by the evidence
+lists for that job, so the owner can recount the Fit number without
+asking:
+
+```
+Required: x/y · Preferred: x/y
+
+Core gaps:
+- gap text
+- gap text
+
+Holistic: strong/middle/weak. <one short sentence reason>
+Your rules: meets your rules/needs your check. <one short sentence reason>
+Legacy: NN%, old counting only
+```
+
+When there are no core gaps, the line reads `Core gaps: none`. List
+full core gap texts up to five, then `+N more` as its own line. When there is no legacy
+figure, the Legacy line reads `Legacy: none`. Distinguish a genuine
+gap from a fact the posting does not establish.
+
+Evidence: two grouped lists only, headed `Counted:` and
+`Not counted:` (never repeat either heading at the start of an item).
+Inside each group order items Required first, then Preferred, then
+Core, one item per line. End each item with kind and evidence in
+parentheses; for not counted items, add the reason after a colon:
+
+```
+Counted:
+- item text (required, documented)
+- item text (preferred, documented)
+
+Not counted:
+- item text (required, not documented): reason it did not count
+```
+
+Blank lines separate the layer block, each evidence group, and
+`Need from you:`.
 
 Layer words, fixed every run:
 
@@ -193,7 +220,7 @@ Layer words, fixed every run:
   scoring; semantic duplicates are merged before input. Fit is the
   script's required-only %; the layers explain it and never replace
   it in the table. The legacy blended figure appears only in the
-  layer line, labelled as old counting for comparison.
+  Legacy line, labelled as old counting for comparison.
 - Holistic is the whole-role judgment: strong, middle, or weak,
   counting transferable evidence and weighing central duties (the
   summary's main asks) above preferred extras. One line, reason
