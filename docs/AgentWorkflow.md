@@ -91,10 +91,28 @@ the setting is absent) rules it out.
 
 ### 3. Stored match — `storedMatchRecord.py`
 
-Supply counted/uncounted requirements, must-haves in posting order, and any
-headline mismatch. The script recounts match % (nearest 5), applies the
-customization verdict (top-3 must-haves or headline mismatch), and emits the
-Fit cell value. The tracker Fit cell changes
+Supply one posting object with keys `employer`, `title`,
+`headlineMismatch`, `headlineMismatchReason`, `mustHavesOrdered`,
+and `items`, where each item has keys `text`, `kind` (required,
+preferred, or core), `status` (counted, partial, or notEvidenced),
+and `evidence` (documented, ownerConfirmed, or none) — plus
+must-haves in posting order and any headline mismatch. The item list and must-have order are fixed before evidence is judged. The script recounts the required-only Fit %
+(nearest 5) from counted required items, reports preferred and core
+counts separately with core gaps named, reports the old blended %
+over all items as a legacy comparison figure only, applies the
+customization verdict (top-3 must-haves or headline mismatch), and
+emits the Fit cell value. For ownerConfirmed items the input object
+itself carries `confirmationDate`, `confirmationSource`, and
+`confirmationWording`. When an assessment or package is created
+(step 5), the operator running the script saves that input file in
+the documents repo as `matchRecord.json` beside the assessment —
+`userProfile/applications/<applicationId>/matchRecord.json` for a
+package, else
+`userProfile/jobDescriptions/<applicationId>.matchRecord.json` —
+a JSON array holding the one posting object, before or while
+running the script; script stdout strips all confirmation fields
+and is not the stored record.
+The tracker Fit cell changes
 only via owner-approved tracker edits.
 
 **No run note.** A search run saves nothing by itself, and no search
@@ -114,8 +132,9 @@ Employer | Role | Requisition | Status | Last updated | Fit):
 - Role links to the posting.
 - Status says the plain outcome: new and passes the fit check, or new
   and needs your check, with the reason.
-- Last updated is the run date. Fit is the stored match % (for example
-  `75%`), or `Unverified` when unscored.
+- Last updated is the run date. Fit is the required-only stored
+  match % (for example `75%`), or `Unverified` when unscored or
+  when the posting has no required items.
 - Sent is not shown: nothing has been sent for a new job, so the cell
   would read `None` on every row. Sent lives only in the tracker,
   filled when a submission happens. (By default the shown word for
@@ -131,7 +150,9 @@ Ranking rules, restored from the pre-split search guide: exclude closed
 postings and known firm-filter mismatches even when fit is strong; put
 otherwise plausible postings with unverified activity or an unknown
 must-have in the needs-your-check list (name what is unresolved), never
-in the ranked table; if nothing qualifies, say so and show relevant
+in the ranked table; a job with no required items has unverified
+Fit and goes to needs your check, never the ranked table; if
+nothing qualifies, say so and show relevant
 unverified leads there. Where two roles fall within five points, order
 by documented preference — meaningful decision authority, mentoring and
 developing others, continuous learning, cross-functional impact — then
@@ -142,25 +163,37 @@ labeling the evidence explicit, inferred, or unknown.
 Then one layer line per kept job, in Fit order, short form:
 `Required x/y · Preferred x/y · Core central gaps: <short> ·
 Holistic: strong/middle/weak — <one-line reason> · Your rules:
-meets / needs your check — <reason>`, followed directly by the counted
+meets / needs your check — <reason> · Legacy blended (old counting, comparison only): NN%`, followed directly by the counted
 and uncounted requirement lists for that job (one line each, with why
 each uncounted item was not counted) so the owner can recount the Fit
-number without asking. Distinguish a genuine gap from a fact the posting
+number without asking. The Core central gaps segment lists the full
+core gap texts, with no truncation unless there are more than five,
+then the first five plus `+N more`. When there is no legacy figure,
+that segment reads `Legacy blended (old counting, comparison
+only): none`. Distinguish a genuine gap from a fact the posting
 does not establish.
 
 Layer words, fixed every run:
 
 - Documented: the item is evidenced in an approved source (baseline
-  resume text, career narrative, search profile, approved reusable
+  resume text, career narrative, search profile, or approved reusable
   answers); the source is named beside the item in the assessment
-  (step 5). Partial: adjacent or transferable evidence only — named
-  as partial, never counted. Owner-stated experience not yet in an
-  approved source is marked owner-stated, never counted, and shown
-  only as a separate scenario.
+  (step 5). Owner-confirmed is its own category, not documented: the
+  recorded `matchRecord.json` is its source, named in the assessment. Partial:
+  adjacent or transferable evidence only — named as partial; it does
+  not count toward Fit. Owner-confirmed experience counts when the
+  owner confirms it and its date, source, and exact wording are
+  recorded in the documents-repo match record (`matchRecord.json`
+  beside the assessment), which is then an approved grounding
+  source; unconfirmed owner-stated experience does not count.
 - Items come from the posting's own required and preferred bullets
   first; core duties not in those bullets are listed separately and
-  never double-counted. Fit stays the script's blended %; the layers
-  explain it and never replace it in the table.
+  never double-counted. The item list and must-have order are fixed
+  before evidence is judged, so hard items cannot be dropped while
+  scoring; semantic duplicates are merged before input. Fit is the
+  script's required-only %; the layers explain it and never replace
+  it in the table. The legacy blended figure appears only in the
+  layer line, labelled as old counting for comparison.
 - Holistic is the whole-role judgment: strong, middle, or weak,
   counting transferable evidence and weighing central duties (the
   summary's main asks) above preferred extras. One line, reason
@@ -224,9 +257,13 @@ sections:
   or the package `<applicationId>`; the final PDF sha is recorded with
   `Sent` in the tracker, step 9).
 - 1 Evidence coverage: required bullets, then preferred bullets, then
-  core-only central gaps; each item documented, partial, or not
-  documented, with a source pointer to an approved source. Partial
-  and owner-stated items are never counted (step 3 words).
+  core-only central gaps; each item documented, owner-confirmed,
+  partial, or not documented, with a source pointer to an approved
+  source or to `matchRecord.json` for owner-confirmed items. Partial
+  items do not count toward Fit; owner-confirmed items count only
+  when recorded in `matchRecord.json` beside the assessment, with
+  date and source in the assessment and exact wording in that file
+  (step 3 words).
 - 2 Holistic fit: strong, middle, or weak, with reasons; central
   duties first, transferable evidence named as transferable.
 - 3 Your rules: meets or needs your check for level, place, pay, and
@@ -254,7 +291,9 @@ evidence or flag and leave the claim out.
 
 Draft by tailoring the approved baseline copy. Before presenting anything,
 run the grounding check against the approved sources (master text, career
-narrative, profile): invented numbers, employers, or credentials refuse and
+narrative, profile, and the recorded `matchRecord.json` beside the
+assessment when owner-confirmed items are relied on): invented numbers,
+employers, or credentials refuse and
 nothing is presented. EEO identity labels refuse. Answers drafts pass
 `structuredAnswersHeader.py` (state header exact-next-step; salary figures
 must trace to posting or prefs — invented figures refuse).

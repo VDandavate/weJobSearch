@@ -52,7 +52,7 @@ local files).
 | G1 | Branch per application, tag-before-delete archive | Git branches, `.worktrees/<branch>`, `applied/<id>` tags, `scripts/locateApplication.py`, `scripts/archivePromoteGuards.py` | Tag push before branch delete; locate-before-create; `docs/AgentWorkflow.md` steps 5, 8, 10 |
 | G1, G2 | Claim grounding for tailored text | `scripts/claimGroundingCheck.py` | Invented numbers/employers/credentials refuse; owner visual review is the final gate |
 | G2 | Formatting guardrails (dates, bullets, role style, spacing, pages) | `AGENTS.md`, `scripts/checkPackage.py` (10 checks); expected look values from seeker settings (PerSeekerSettingsSpec Unit 3) | `checkPackage.py` exit code + gate in the workflow |
-| G3 | Already-applied check by requisition, fit filter, stored match %, customization verdict, needs-your-check | `scripts/trackerPrecheck.py`, `scripts/structuredPreferencesFitFilter.py`, `scripts/storedMatchRecord.py`, `scripts/funnelSummary.py`; tracker in the documents repo (`userProfile/JobApplicationTracker.md`); tracker columns/status/fit words from seeker settings (PerSeekerSettingsSpec Unit 2) | `docs/AgentWorkflow.md` steps 1–3, 9; tracker on `main` is authoritative |
+| G3 | Already-applied check by requisition, fit filter, stored required-only match %, customization verdict, needs-your-check | `scripts/trackerPrecheck.py`, `scripts/structuredPreferencesFitFilter.py`, `scripts/storedMatchRecord.py`, `scripts/funnelSummary.py`; tracker in the documents repo (`userProfile/JobApplicationTracker.md`); tracker columns/status/fit words from seeker settings (PerSeekerSettingsSpec Unit 2) | `docs/AgentWorkflow.md` steps 1–3, 9; tracker on `main` is authoritative |
 | G3 | Answers + JD captures linked from the tracker | `userProfile/answers/`, `userProfile/jobDescriptions/` in the documents repo; `scripts/structuredAnswersHeader.py`, `scripts/jdCaptureWriter.py` | Workflow steps 2, 4, 6 |
 | G4 | Small script allowlist, one test command | `scripts/` (15 scripts: 4 keepers, 10 grafts, `scripts/seekerSettings.py`; allowlist grows per spec), `tests/`; worked example `docs/jobSearchSettings.example.yaml` (PerSeekerSettingsSpec Units 1–3 and 5) | `python3 -m unittest discover -s tests`; `tests/testSeekerSettings.py`; buried-literal audit `tests/testSeekerSettingsAudit.py` (PerSeekerSettingsSpec Unit 4) |
 | G5 | Engine/documents repo separation | This repo = code only; documents repo separate (at a path local to each owner) | Owner review; no personal data in engine repo |
@@ -77,9 +77,11 @@ All four below are built, each with a test and a traceability-row update (G4):
    treatment (soft/hard, default hard) is a per-seeker preference in the
    structured preferences file (PreferencesHarmonizationSpec, owner
    decision 2026-12-14).
-3. **Stored match % / counted / uncounted / verdict numbers** on tracker or
+3. **Stored required-only match % / tagged items / verdict numbers** on tracker or
    run records, so ranking is recountable next session. (G3)
-   Built: `scripts/storedMatchRecord.py`.
+   Built: `scripts/storedMatchRecord.py` — required-only Fit % from
+   tagged items (kind, status, evidence), preferred/core reported
+   separately, legacy blended % retained for comparison.
 4. **Claim grounding for tailored text** — generated resume claims verified
    against the approved profile before a package is presented. (G1, G2)
    Built: `scripts/claimGroundingCheck.py`.
