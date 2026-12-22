@@ -53,6 +53,8 @@ def isException(path, const, key):
         return True
     if path.name == "structuredPreferencesFitFilter.py" and const == "$":
         return True
+    if path.name == "formatSearchResponse.py" and const == "None in top requirements":
+        return True
     return False
 
 

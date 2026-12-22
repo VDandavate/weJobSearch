@@ -202,7 +202,7 @@ class FormatSearchResponseTests(unittest.TestCase):
         output = formatSearchResponse.renderSearchResponse(samplePayload(), settings)
         self.assertIn("| Fit | Tailor |", output)
         self.assertIn("- **Needs check:** Nada", output)
-        self.assertIn("- **Gaps:** Nada in top requirements", output)
+        self.assertIn("- **Gaps:** None in top requirements", output)
 
     def testRejectsInvalidInputs(self):
         cases = [

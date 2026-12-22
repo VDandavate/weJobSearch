@@ -171,7 +171,7 @@ def renderSearchResponse(data, settings=None):
             f"({cleanCell(job['requisition'])})**"
         )
         lines.append(f"- **Alignment:** {'; '.join(cleanCell(i) for i in job['alignment'])}")
-        gapsText = "; ".join(cleanCell(i) for i in job["gaps"]) if job["gaps"] else f"{noneWord} in top requirements"
+        gapsText = "; ".join(cleanCell(i) for i in job["gaps"]) if job["gaps"] else "None in top requirements"
         lines.append(f"- **Gaps:** {gapsText}")
         checkText = "; ".join(cleanCell(i) for i in job["needsCheck"]) if job["needsCheck"] else noneWord
         lines.append(f"- **Needs check:** {checkText}")
