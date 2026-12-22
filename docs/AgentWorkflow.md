@@ -166,8 +166,8 @@ stable alphabetical employer/title order.
 Per kept job in Fit order, `formatSearchResponse.py` prints a 3-bullet
 summary only:
 
-- `Alignment:` top 2 to 3 matching strengths.
-- `Gaps:` top 2 to 3 gaps (or `None in top requirements`).
+- `Alignment:` top 1 to 3 matching strengths.
+- `Gaps:` top 0 to 3 gaps (or `None in top requirements`).
 - `Needs check:` unresolved rules or facts (or `None`).
 
 `Counted:`, `Not counted:`, `Legacy:`, and extra outcome prose are
