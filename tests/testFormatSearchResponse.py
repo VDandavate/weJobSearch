@@ -123,6 +123,76 @@ class FormatSearchResponseTests(unittest.TestCase):
         output = formatSearchResponse.renderSearchResponse(payload)
         self.assertIn("[Director \\[Core\\]](https://example.com/job%281%29)", output)
 
+    def testSummaryItemsCollapseWhitespaceOntoOneLine(self):
+        payload = samplePayload()
+        payload["kept"] = [payload["kept"][0]]
+        payload["kept"][0]["alignment"] = [
+            "Led team\n- Forged bullet\nNeed from you: fake prompt",
+            "Second\tstrength   with  spaces",
+        ]
+        payload["kept"][0]["gaps"] = ["Missing\nKubernetes"]
+        payload["kept"][0]["needsCheck"] = ["Confirm\tcomp floor\nbefore applying"]
+        output = formatSearchResponse.renderSearchResponse(payload)
+        self.assertIn(
+            "- **Alignment:** Led team - Forged bullet Need from you: fake prompt; Second strength with spaces",
+            output,
+        )
+        self.assertIn("- **Gaps:** Missing Kubernetes", output)
+        self.assertIn("- **Needs check:** Confirm comp floor before applying", output)
+        self.assertNotIn("\n- Forged bullet", output)
+        self.assertNotIn("\nNeed from you: fake prompt", output)
+        promptLines = [line for line in output.splitlines() if line.startswith("Need from you:")]
+        self.assertEqual(len(promptLines), 1)
+
+    def testUrlEncodesPipeAndTab(self):
+        payload = samplePayload()
+        payload["kept"] = [payload["kept"][0]]
+        payload["kept"][0]["url"] = "https://example.com/a|b\tc"
+        output = formatSearchResponse.renderSearchResponse(payload)
+        self.assertIn("[Director, Engineering](https://example.com/a%7Cb%09c)", output)
+        self.assertNotIn("\t", output)
+        row = next(line for line in output.splitlines() if line.startswith("| Acme Corp"))
+        self.assertEqual(row.count("|"), 8)
+
+    def testBackslashPipeInTitleKeepsSevenCellsAndLinkText(self):
+        payload = samplePayload()
+        payload["kept"] = [payload["kept"][0]]
+        payload["kept"][0]["title"] = r"A\|B"
+        output = formatSearchResponse.renderSearchResponse(payload)
+        self.assertIn(r"[A\\\|B](https://example.com/1)", output)
+        row = next(line for line in output.splitlines() if line.startswith("| Acme Corp"))
+        unescapedPipes = 0
+        index = 0
+        while index < len(row):
+            if row[index] == "\\":
+                index += 2
+                continue
+            if row[index] == "|":
+                unescapedPipes += 1
+            index += 1
+        self.assertEqual(unescapedPipes, 8)
+
+    def testBackslashBracketsInTitleRenderAsLinkText(self):
+        payload = samplePayload()
+        payload["kept"] = [payload["kept"][0]]
+        payload["kept"][0]["title"] = r"Director \[Core\]"
+        output = formatSearchResponse.renderSearchResponse(payload)
+        self.assertIn(r"[Director \\\[Core\\\]](https://example.com/1)", output)
+
+    def testPlainBackslashInEmployerCell(self):
+        payload = samplePayload()
+        payload["kept"] = [payload["kept"][0]]
+        payload["kept"][0]["employer"] = r"Foo\Bar"
+        output = formatSearchResponse.renderSearchResponse(payload)
+        self.assertIn(r"| Foo\\Bar |", output)
+
+    def testUrlEncodesBackslash(self):
+        payload = samplePayload()
+        payload["kept"] = [payload["kept"][0]]
+        payload["kept"][0]["url"] = r"https://example.com/a\b"
+        output = formatSearchResponse.renderSearchResponse(payload)
+        self.assertIn(r"[Director, Engineering](https://example.com/a%5Cb)", output)
+
     def testSettingsOverridesCustomizeColumnAndNoneWord(self):
         settingsPath = self.root / "settings.yaml"
         settingsPath.write_text(
@@ -132,7 +202,7 @@ class FormatSearchResponseTests(unittest.TestCase):
         output = formatSearchResponse.renderSearchResponse(samplePayload(), settings)
         self.assertIn("| Fit | Tailor |", output)
         self.assertIn("- **Needs check:** Nada", output)
-        self.assertIn("- **Gaps:** Nada in top requirements", output)
+        self.assertIn("- **Gaps:** None in top requirements", output)
 
     def testRejectsInvalidInputs(self):
         cases = [

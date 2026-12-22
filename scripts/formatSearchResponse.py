@@ -100,7 +100,7 @@ def validatePosting(item, index):
 
 def cleanCell(text):
     collapsed = re.sub(r"\s+", " ", text).strip()
-    return collapsed.replace("|", "\\|")
+    return collapsed.replace("\\", "\\\\").replace("|", "\\|")
 
 
 def formatRoleCell(title, url):
@@ -108,7 +108,14 @@ def formatRoleCell(title, url):
     if url is None:
         return cleanedTitle
     safeText = cleanedTitle.replace("[", "\\[").replace("]", "\\]")
-    safeUrl = url.replace("(", "%28").replace(")", "%29").replace(" ", "%20")
+    safeUrl = (
+        url.replace("\\", "%5C")
+        .replace("(", "%28")
+        .replace(")", "%29")
+        .replace(" ", "%20")
+        .replace("|", "%7C")
+        .replace("\t", "%09")
+    )
     return f"[{safeText}]({safeUrl})"
 
 
@@ -163,10 +170,10 @@ def renderSearchResponse(data, settings=None):
             f"**{cleanCell(job['employer'])} — {cleanCell(job['title'])} "
             f"({cleanCell(job['requisition'])})**"
         )
-        lines.append(f"- **Alignment:** {'; '.join(job['alignment'])}")
-        gapsText = "; ".join(job["gaps"]) if job["gaps"] else f"{noneWord} in top requirements"
+        lines.append(f"- **Alignment:** {'; '.join(cleanCell(i) for i in job['alignment'])}")
+        gapsText = "; ".join(cleanCell(i) for i in job["gaps"]) if job["gaps"] else "None in top requirements"
         lines.append(f"- **Gaps:** {gapsText}")
-        checkText = "; ".join(job["needsCheck"]) if job["needsCheck"] else noneWord
+        checkText = "; ".join(cleanCell(i) for i in job["needsCheck"]) if job["needsCheck"] else noneWord
         lines.append(f"- **Needs check:** {checkText}")
 
     lines.append("")
