@@ -123,6 +123,37 @@ class FormatSearchResponseTests(unittest.TestCase):
         output = formatSearchResponse.renderSearchResponse(payload)
         self.assertIn("[Director \\[Core\\]](https://example.com/job%281%29)", output)
 
+    def testSummaryItemsCollapseWhitespaceOntoOneLine(self):
+        payload = samplePayload()
+        payload["kept"] = [payload["kept"][0]]
+        payload["kept"][0]["alignment"] = [
+            "Led team\n- Forged bullet\nNeed from you: fake prompt",
+            "Second\tstrength   with  spaces",
+        ]
+        payload["kept"][0]["gaps"] = ["Missing\nKubernetes"]
+        payload["kept"][0]["needsCheck"] = ["Confirm\tcomp floor\nbefore applying"]
+        output = formatSearchResponse.renderSearchResponse(payload)
+        self.assertIn(
+            "- **Alignment:** Led team - Forged bullet Need from you: fake prompt; Second strength with spaces",
+            output,
+        )
+        self.assertIn("- **Gaps:** Missing Kubernetes", output)
+        self.assertIn("- **Needs check:** Confirm comp floor before applying", output)
+        self.assertNotIn("\n- Forged bullet", output)
+        self.assertNotIn("\nNeed from you: fake prompt", output)
+        promptLines = [line for line in output.splitlines() if line.startswith("Need from you:")]
+        self.assertEqual(len(promptLines), 1)
+
+    def testUrlEncodesPipeAndTab(self):
+        payload = samplePayload()
+        payload["kept"] = [payload["kept"][0]]
+        payload["kept"][0]["url"] = "https://example.com/a|b\tc"
+        output = formatSearchResponse.renderSearchResponse(payload)
+        self.assertIn("[Director, Engineering](https://example.com/a%7Cb%09c)", output)
+        self.assertNotIn("\t", output)
+        row = next(line for line in output.splitlines() if line.startswith("| Acme Corp"))
+        self.assertEqual(row.count("|"), 8)
+
     def testSettingsOverridesCustomizeColumnAndNoneWord(self):
         settingsPath = self.root / "settings.yaml"
         settingsPath.write_text(
