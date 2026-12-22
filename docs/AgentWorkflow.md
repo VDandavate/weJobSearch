@@ -122,83 +122,58 @@ row. Match evidence for a job with no action lives only in the
 presented table below until an action saves it.
 
 **Presenting a search run (every run, without being reminded).** After
-steps 1–3, present one table with the baseline tracker columns, in
-this order and with these names (from `seekerSettings.py`:
-`employerColumn`, `roleColumn`, `requisitionColumn`, `statusColumn`,
-`lastUpdatedColumn`, `fitColumn`; defaults:
-Employer | Role | Requisition | Status | Last updated | Fit):
+steps 1–3, format the response with `scripts/formatSearchResponse.py`
+and output the rendered Markdown verbatim without adding extra prose or
+changing headings or bullets. The script renders one table with 7 columns
+(from `seekerSettings.py`: `employerColumn`, `roleColumn`,
+`requisitionColumn`, `statusColumn`, `lastUpdatedColumn`, `fitColumn`,
+`customizeColumn`; defaults:
+Employer | Role | Requisition | Status | Last updated | Fit | Customize):
 
 - One row per verified-live kept job, highest Fit first.
-- Role links to the posting.
-- Status says the plain outcome: new and passes the fit check, or new
+- Role links to the posting when `url` is present.
+- Status says the plain outcome: new and meets your rules, or new
   and needs your check, with the reason.
 - Last updated is the run date. Fit is the required-only stored
   match % (for example `75%`), or `Unverified` when unscored or
   when the posting has no required items.
+- Customize is `Yes` or `No` from `customizationRequired` in
+  `storedMatchRecord.py`.
 - Sent is not shown: nothing has been sent for a new job, so the cell
   would read `None` on every row. Sent lives only in the tracker,
   filled when a submission happens. (By default the shown word for
   nothing sent is `None`, not `No`.)
 
-Under the table, short lists only — no paragraphs, and no
-working-detail lines (sources checked or failed, counts per source,
-and new names not verified live are agent-side only, not shown to
-the owner): already applied, so removed; possible earlier application
-(needs your check); already in the tracker.
+Under the table, `formatSearchResponse.py` prints a short bulleted
+`Skipped or unresolved:` list only (no paragraphs, and no
+working-detail lines such as sources checked or failed or counts per
+source): already applied, so removed; possible earlier application
+(needs your check); already in the tracker; unverified posting activity.
 
 Ranking rules, restored from the pre-split search guide: exclude closed
 postings and known firm-filter mismatches even when fit is strong; put
 otherwise plausible postings with unverified activity or an unknown
-must-have in the needs-your-check list (name what is unresolved), never
-in the ranked table; a job with no required items has unverified
-Fit and goes to needs your check, never the ranked table; if
-nothing qualifies, say so and show relevant
-unverified leads there. Where two roles fall within five points, order
+must-have in the `Skipped or unresolved:` list (name what is
+unresolved), never in the ranked table; a job with no required items has
+unverified Fit and goes to `Skipped or unresolved:`, never the ranked
+table; if nothing qualifies, `formatSearchResponse.py` omits the table
+and prints `No verified-live openings met your criteria.` above
+`Skipped or unresolved:`. Where two roles fall within five points, order
 by documented preference — meaningful decision authority, mentoring and
 developing others, continuous learning, cross-functional impact — then
-stable alphabetical employer/title order. For each strong match, say
-briefly which outcome the role could improve and who would benefit,
-labeling the evidence explicit, inferred, or unknown.
+stable alphabetical employer/title order.
 
-Then, per kept job in Fit order, separate short lines (never pack two
-layer judgments into one paragraph), followed directly by the evidence
-lists for that job, so the owner can recount the Fit number without
-asking:
+Per kept job in Fit order, `formatSearchResponse.py` prints a 3-bullet
+summary only:
 
-```
-Required: x/y · Preferred: x/y
+- `Alignment:` top 2 to 3 matching strengths.
+- `Gaps:` top 2 to 3 gaps (or `None in top requirements`).
+- `Needs check:` unresolved rules or facts (or `None`).
 
-Core gaps:
-- gap text
-- gap text
-
-Holistic: strong/middle/weak. <one short sentence reason>
-Your rules: meets your rules/needs your check. <one short sentence reason>
-Legacy: NN%, old counting only
-```
-
-When there are no core gaps, the line reads `Core gaps: none`. List
-full core gap texts up to five, then `+N more` as its own line. When there is no legacy
-figure, the Legacy line reads `Legacy: none`. Distinguish a genuine
-gap from a fact the posting does not establish.
-
-Evidence: two grouped lists only, headed `Counted:` and
-`Not counted:` (never repeat either heading at the start of an item).
-Inside each group order items Required first, then Preferred, then
-Core, one item per line. End each item with kind and evidence in
-parentheses; for not counted items, add the reason after a colon:
-
-```
-Counted:
-- item text (required, documented)
-- item text (preferred, documented)
-
-Not counted:
-- item text (required, not documented): reason it did not count
-```
-
-Blank lines separate the layer block, each evidence group, and
-`Need from you:`.
+`Counted:`, `Not counted:`, `Legacy:`, and extra outcome prose are
+omitted from the default search response to keep chat scannable; full
+item-by-item evidence remains in `matchRecord.json` and `assessment.md`
+and is shown on request.
 
 Layer words, fixed every run:
 
@@ -385,9 +360,9 @@ live check shows the posting closed, record `Closed` and say so instead.
 
 One owner-approved tracker commit on `main` per status report: status +
 date + source parenthetical, earlier stages preserved in wording. The
-reason carries the one-line layer summary from step 3 (holistic
-judgment plus central gap or rules reason), so the row stays readable
-without reopening chat. `Sent` =
+reason carries a one-line summary (holistic judgment plus central gap or
+rules reason from the assessment or `Needs check` / `Gaps`), so the row
+stays readable without reopening chat. `Sent` =
 `master@<rev>` / `<applicationId>@<pdf-sha12>` / `None` / `Unverified`.
 Re-verify the posting is live before any submission. `funnelSummary.py`
 (`--run-date YYYY-MM-DD`) gives read-only counts, overdue follow-ups,
@@ -439,6 +414,7 @@ when it refuses; results are JSON on stdout unless noted.
 - `trackerPrecheck.py candidates.json [--settings <path>]`
 - `structuredPreferencesFitFilter.py userProfile/jobPreferences.yaml facts.json`
 - `storedMatchRecord.py postings.json [--settings <path>]`
+- `formatSearchResponse.py response.json [--settings <path>]`
 - `jdCaptureWriter.py capture.json output/job-description.md [--settings <path>]`
 - `locateApplication.py [--settings <path>] <applicationId>` — JSON with `kind`
   (`new`/`existing`/…), `path`, `worktree`

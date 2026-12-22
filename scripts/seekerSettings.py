@@ -24,6 +24,7 @@ defaultSettings = {
     "statusColumn": "Status",
     "lastUpdatedColumn": "Last updated",
     "fitColumn": "Fit",
+    "customizeColumn": "Customize",
     "appliedStatusPrefix": "Applied",
     "leadStatus": "Lead",
     "liveStatusWords": ["Lead", "Applied"],
@@ -52,6 +53,7 @@ keyKinds = {
     "reusableAnswersPath": "text", "approvedDir": "text",
     "employerColumn": "text", "roleColumn": "text", "requisitionColumn": "text",
     "statusColumn": "text", "lastUpdatedColumn": "text", "fitColumn": "text",
+    "customizeColumn": "text",
     "appliedStatusPrefix": "text", "leadStatus": "text",
     "unverifiedWord": "text", "sentNoneWord": "text", "roleColourHex": "text",
     "bulletChar": "text", "moneySymbol": "text",
@@ -70,7 +72,7 @@ pathKeys = {
 
 columnKeys = (
     "employerColumn", "roleColumn", "requisitionColumn", "statusColumn",
-    "lastUpdatedColumn", "fitColumn",
+    "lastUpdatedColumn", "fitColumn", "customizeColumn",
 )
 
 wholePattern = re.compile(r"-?\d+$")
