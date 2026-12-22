@@ -25,6 +25,7 @@ EXPECTED_DEFAULTS = {
     "statusColumn": "Status",
     "lastUpdatedColumn": "Last updated",
     "fitColumn": "Fit",
+    "customizeColumn": "Customize",
     "appliedStatusPrefix": "Applied",
     "leadStatus": "Lead",
     "liveStatusWords": ["Lead", "Applied"],
