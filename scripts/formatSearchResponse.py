@@ -100,7 +100,7 @@ def validatePosting(item, index):
 
 def cleanCell(text):
     collapsed = re.sub(r"\s+", " ", text).strip()
-    return collapsed.replace("|", "\\|")
+    return collapsed.replace("\\", "\\\\").replace("|", "\\|")
 
 
 def formatRoleCell(title, url):
@@ -109,7 +109,8 @@ def formatRoleCell(title, url):
         return cleanedTitle
     safeText = cleanedTitle.replace("[", "\\[").replace("]", "\\]")
     safeUrl = (
-        url.replace("(", "%28")
+        url.replace("\\", "%5C")
+        .replace("(", "%28")
         .replace(")", "%29")
         .replace(" ", "%20")
         .replace("|", "%7C")

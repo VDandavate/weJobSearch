@@ -154,6 +154,45 @@ class FormatSearchResponseTests(unittest.TestCase):
         row = next(line for line in output.splitlines() if line.startswith("| Acme Corp"))
         self.assertEqual(row.count("|"), 8)
 
+    def testBackslashPipeInTitleKeepsSevenCellsAndLinkText(self):
+        payload = samplePayload()
+        payload["kept"] = [payload["kept"][0]]
+        payload["kept"][0]["title"] = r"A\|B"
+        output = formatSearchResponse.renderSearchResponse(payload)
+        self.assertIn(r"[A\\\|B](https://example.com/1)", output)
+        row = next(line for line in output.splitlines() if line.startswith("| Acme Corp"))
+        unescapedPipes = 0
+        index = 0
+        while index < len(row):
+            if row[index] == "\\":
+                index += 2
+                continue
+            if row[index] == "|":
+                unescapedPipes += 1
+            index += 1
+        self.assertEqual(unescapedPipes, 8)
+
+    def testBackslashBracketsInTitleRenderAsLinkText(self):
+        payload = samplePayload()
+        payload["kept"] = [payload["kept"][0]]
+        payload["kept"][0]["title"] = r"Director \[Core\]"
+        output = formatSearchResponse.renderSearchResponse(payload)
+        self.assertIn(r"[Director \\\[Core\\\]](https://example.com/1)", output)
+
+    def testPlainBackslashInEmployerCell(self):
+        payload = samplePayload()
+        payload["kept"] = [payload["kept"][0]]
+        payload["kept"][0]["employer"] = r"Foo\Bar"
+        output = formatSearchResponse.renderSearchResponse(payload)
+        self.assertIn(r"| Foo\\Bar |", output)
+
+    def testUrlEncodesBackslash(self):
+        payload = samplePayload()
+        payload["kept"] = [payload["kept"][0]]
+        payload["kept"][0]["url"] = r"https://example.com/a\b"
+        output = formatSearchResponse.renderSearchResponse(payload)
+        self.assertIn(r"[Director, Engineering](https://example.com/a%5Cb)", output)
+
     def testSettingsOverridesCustomizeColumnAndNoneWord(self):
         settingsPath = self.root / "settings.yaml"
         settingsPath.write_text(
